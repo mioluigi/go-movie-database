@@ -10,3 +10,4 @@ behavioural reason (a compile error does not count, L-W6-14). Restored after eac
 | M3 | 2026-12-05 | `loader/load_movies.py` | SHA-256 comparison disabled | `test_changed_byte_is_refused_before_reading` | yes |
 | M4 | 2026-12-05 | `loader/load_movies.py` | NOT NULL removed from `actors.first_name` | `test_null_in_not_null_column_is_refused` | yes |
 | M5 | 2026-12-05 | `loader/load_movies.py` | row-count comparison disabled | `test_row_count_mismatch_is_refused` | yes |
+| M6 | 2026-12-05 | `internal/cli/cli.go` | `ExitCode` maps a usage error to 1 instead of 2 | `TestParseRejects` (36 sub-tests) and `TestExitCode` | yes |

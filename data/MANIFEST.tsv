@@ -1,0 +1,12 @@
+# Source: Northwestern University IMDb data files (archive last modified 2022-08-20),
+#   https://arch.library.northwestern.edu/concern/datasets/3484zh40n , originally from
+#   https://relational.fit.cvut.cz/dataset/IMDb ; edited "2000 and after" files distributed through the
+#   MSDS 431 Canvas course (Week 10 assignment). Downloaded by Luis Varela.
+# Terms: IMDb-derived data, used here for coursework only; not for commercial use or redistribution
+#   beyond this educational repository.
+# Columns: file, bytes, sha256, rows (excluding header), header, captured_at (America/New_York)
+file	bytes	sha256	rows	header	captured_at
+aan520_w5a_movies2000After.csv	375763	565a4511614174c4e7f48722ba8aee84ad10c26bc0c67ec81b25b3c7ab84b1ad	11502	movie_id,name,year,rank	2026-12-05T17:38-05:00
+aan520_w5a_genres2000After.csv	258874	c93e17bf2d262c58b6d831732d6d504bbf9a9ce189e96522d9a4a58bb82b50b3	18548	movie_id,genre	2026-12-05T17:38-05:00
+aan520_w5a_actors2000After.csv	3133379	32da98d1062aa78db817c8593a2694f991d236386b0dcf536dffca7d220f3c3b	130002	actor_id,first_name,last_name,gender	2026-12-05T17:38-05:00
+aan520_w5a_roles2000After.csv	4984738	cb29236683c2fabbab7785d46d92faf87e36d96cb6b6b24cc8979dda61077377	203027	actor_id,movie_id,role	2026-12-05T17:38-05:00

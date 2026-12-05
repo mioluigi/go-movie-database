@@ -1,0 +1,75 @@
+#!/bin/bash
+# Tests for the repository's guard scripts: each guard must pass a good case and fail each bad case
+# (constitution Art. 6, Principle 6). Usage: bash scripts/test-scripts.sh   (from the repository root)
+# Works on macOS bash 3.2 and Linux. Uses only temporary copies; never touches data/.
+set -uo pipefail
+
+if [ ! -f scripts/check-inputs.sh ] || [ ! -f data/MANIFEST.tsv ]; then
+  echo "STOP: run from the repository root (scripts/check-inputs.sh and data/MANIFEST.tsv needed)." >&2
+  exit 2
+fi
+
+failures=0
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+sha256_of() { if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | cut -d' ' -f1; else sha256sum "$1" | cut -d' ' -f1; fi; }
+
+# fresh_copy NAME -> path of a fresh copy of data/ (CSVs + manifest only)
+fresh_copy() {
+  local dir="$work/$1"
+  mkdir -p "$dir"
+  cp data/*.csv data/MANIFEST.tsv "$dir/"
+  echo "$dir"
+}
+
+# expect NAME WANT_EXIT WANT_TEXT DIR : run check-inputs on DIR, compare exit code and message
+expect() {
+  local name="$1" want_exit="$2" want_text="$3" dir="$4" out got
+  out="$(bash scripts/check-inputs.sh "$dir" 2>&1)"; got=$?
+  if [ "$got" -ne "$want_exit" ]; then
+    echo "FAIL $name: exit $got, want $want_exit. Output: $out"; failures=$((failures + 1)); return
+  fi
+  if ! printf '%s' "$out" | grep -q -- "$want_text"; then
+    echo "FAIL $name: output lacks \"$want_text\". Output: $out"; failures=$((failures + 1)); return
+  fi
+  echo "ok   $name"
+}
+
+echo "== check-inputs.sh"
+expect "real data passes" 0 "inputs ok" "$(fresh_copy good)"
+
+d="$(fresh_copy generated-files-ignored)"; touch "$d/movies.duckdb" "$d/.movies.duckdb.tmp-123"
+expect "generated database files are not strays" 0 "inputs ok" "$d"
+
+d="$(fresh_copy changed-byte)"
+# Change one byte in the last line of the movies file (same size, different hash).
+python3 - "$d/aan520_w5a_movies2000After.csv" <<'PY'
+import sys
+p = sys.argv[1]; b = bytearray(open(p, "rb").read())
+i = len(b) - 2; b[i] = ord("8") if b[i] != ord("8") else ord("7")
+open(p, "wb").write(bytes(b))
+PY
+expect "one changed byte fails" 1 "SHA-256" "$d"
+
+d="$(fresh_copy stray)"; echo "x" > "$d/notes.txt"
+expect "stray file fails" 1 "unexpected file" "$d"
+
+d="$(fresh_copy missing)"; rm "$d/aan520_w5a_roles2000After.csv"
+expect "missing file fails" 1 "missing" "$d"
+
+d="$(fresh_copy no-manifest)"; rm "$d/MANIFEST.tsv"
+expect "missing manifest fails" 1 "MANIFEST.tsv" "$d"
+
+d="$(fresh_copy bad-header)"
+# Rename a column and update the manifest's size and hash so only the header check can catch it.
+f="$d/aan520_w5a_genres2000After.csv"
+sed 's/^movie_id,genre$/movie_id,category/' "$f" > "$f.new" && mv "$f.new" "$f"
+size=$(wc -c < "$f" | tr -d ' '); hash=$(sha256_of "$f")
+awk -F'\t' -v OFS='\t' -v s="$size" -v h="$hash" \
+  '$1=="aan520_w5a_genres2000After.csv"{$2=s;$3=h}1' "$d/MANIFEST.tsv" > "$d/m" && mv "$d/m" "$d/MANIFEST.tsv"
+expect "bad header fails" 1 "header" "$d"
+
+echo
+if [ "$failures" -eq 0 ]; then echo "test-scripts: all passed"; exit 0; fi
+echo "test-scripts: $failures failed"; exit 1

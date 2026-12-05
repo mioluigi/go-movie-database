@@ -81,3 +81,11 @@ Script: `/tmp/spike2.py` (throwaway), on the real CSVs.
   file is refused (`InvalidInputException`); the IMDb file's SHA-256 is unchanged afterwards → §6.2, AC-10.
 - A second process opening the collection while another holds it fails with
   `IO Error: Could not set lock on file …` → the "in use" message of §8.2 must translate this error.
+
+## Addendum D — Go + DuckDB tests in the builder's workspace (2026-12-05 19:00 ET)
+The workspace cannot fetch `go.duckdb.org/libduckdb/linux-amd64` (decision log). Python's DuckDB 2.0.1
+extension exports the DuckDB C API (1,783 `duckdb_*` symbols), so the driver's `duckdb_use_lib` build tag can
+link to it (plus `libpython3.13` for the symbols it needs). With that, the Go spike printed output identical
+to Python's. This is a **workspace-only** build used to run `moviedb` tests before the Mac; the Mac builds
+with the driver's own prebuilt library and is the official result (L-W5-03). `go.sum` is not modified
+(`-mod=readonly`).

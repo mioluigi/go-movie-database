@@ -11,3 +11,13 @@ behavioural reason (a compile error does not count, L-W6-14). Restored after eac
 | M4 | 2026-12-05 | `loader/load_movies.py` | NOT NULL removed from `actors.first_name` | `test_null_in_not_null_column_is_refused` | yes |
 | M5 | 2026-12-05 | `loader/load_movies.py` | row-count comparison disabled | `test_row_count_mismatch_is_refused` | yes |
 | M6 | 2026-12-05 | `internal/cli/cli.go` | `ExitCode` maps a usage error to 1 instead of 2 | `TestParseRejects` (36 sub-tests) and `TestExitCode` | yes |
+| M7 | 2026-12-05 | `moviedb/queries.go` | genreless count query returns 0 | `TestTopGenresOrderCountsAndGenreless` | yes (workspace build†) |
+| M8 | 2026-12-05 | `moviedb/queries.go` | exact title matches no longer first | `TestSearch` ("exact match first") | yes (workspace build†) |
+| M9 | 2026-12-05 | `moviedb/queries.go` | LIKE escaping removed (`%`, `_` act as wildcards) | `TestSearch` (literal cases) | yes (workspace build†) |
+| M10 | 2026-12-05 | `moviedb/collection.go` | update overwrites the rating even when none is given | `TestCollectionAddUpdatesLocationAndKeepsRating` | yes (workspace build†) |
+| M11 | 2026-12-05 | `moviedb/collection.go` | entries missing from IMDb mixed into the main list | `TestCollectionEntriesMissingFromIMDb` | yes (workspace build†) |
+| M12 | 2026-12-05 | `moviedb/moviedb.go` | IMDb database opened read-write | `TestOpenIsReadOnly` | yes (workspace build†) |
+| M13 | 2026-12-05 | `moviedb/collection.go` | read commands create a missing collection | `TestCollectionMustExistDoesNotCreate` | yes (workspace build†) |
+
+† Workspace build = driver linked to Python's DuckDB 2.0.1 C library (spike 001 addendum D); the Mac run of
+the same tests is the official result.

@@ -2,5 +2,7 @@
 
 | Date | Decision | Reason | Documents updated |
 |---|---|---|---|
-| 2026-12-05 | Source CSVs are committed only after `scripts/check-inputs.sh` exists, with a manifest; Luis compares the SHA-256 of his downloads with the manifest. | Constitution Art. 9; the workspace copies came by chat attachment (L-W7-08). | spike 001 |
-| 2026-12-05 | DuckDB Go driver `github.com/duckdb/duckdb-go/v2` (DuckDB 2.0.1) is the candidate; final pin after the Mac test of P1. | Same DuckDB release as Python avoids storage-format mismatch. | spike 001 |
+| 2026-12-05 | Windows `.exe`: documented build-on-Windows instructions, not built or tested; macOS binary is built and tested. | The DuckDB driver needs cgo, which Go disables when cross-compiling (spike 001 addendum B). | spike 001 |
+| 2026-12-05 | `go.mod` declares `go 1.24` (driver minimum), not the Mac's 1.27. | Claude's workspace has Go 1.24.7 and cannot download a newer toolchain. | spike 001 |
+| 2026-12-05 | Pin DuckDB Go driver v2.20001.0 and Python duckdb 2.0.1 (with polars 2.2.0, pyarrow 26.0.1). | P1 confirmed on the Mac: identical results from Python and Go (spike 001 addendum A). | requirements.txt, spike 001 |
+| 2026-12-05 | Source CSVs are committed only after `scripts/check-inputs.sh` exists, with a manifest. Luis's SHA-256 match the workspace copies. | Constitution Art. 9; the workspace copies came by chat attachment (L-W7-08). | spike 001 |

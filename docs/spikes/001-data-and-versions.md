@@ -41,3 +41,34 @@ Findings that become requirements or documented limits:
 8. Actors file is UTF-8 with accents (José); movies and genres are ASCII.
 
 Load in the workspace (Polars → DuckDB, 4 tables): 3.2 s, database file 5.0 MB.
+
+## Addendum A — P1 tested on the Mac (2026-12-05 18:21 ET) — CONFIRMED
+Evidence: output of `docs/spikes/001/run_on_mac.sh` pasted by Luis.
+- Mac: macOS 27.2.1, arm64, 10 cores, Go 1.27.2, Apple clang 21, Python 3.12.7 (conda base; the spike used
+  a `.venv` with the pinned `requirements.txt`: polars 2.2.0, duckdb 2.0.1, pyarrow 26.0.1).
+- The SHA-256 of Luis's four downloads equal the workspace copies (table above, all 64 hex digits).
+- Python wrote the file; the Go driver v2.20001.0 opened it read-only; both report `v2.0.1`, the same row
+  counts, and the same 19 genre lines to 6 decimals. Mac output = workspace output (`diff` empty).
+- Python load + query: about 1 s on the Mac; first `go build` with the driver: 26 s (downloads + cgo link).
+
+## Addendum B — Driver defaults (decisions someone else made)
+From the duckdb-go README (v2.20001.0):
+- Opening a path with no options is **read-write**: a reader can change or lock the file. Our program opens
+  the IMDb database `access_mode=read_only` unless it is writing the personal-collection table.
+- `threads` defaults to DuckDB's own setting (all cores); recorded with every measurement.
+- **cgo is required.** Go turns cgo off when cross-compiling, so a Windows `.exe` cannot be built on the Mac
+  without a Windows C toolchain. The driver ships prebuilt libraries for darwin-arm64/amd64, linux-amd64/arm64,
+  windows-amd64. Consequence for C5: we build and test a macOS binary (and `.app` bundle if time allows) and
+  document the Windows build as "build on Windows with gcc (MinGW)" — documented, not tested.
+- The driver pulls in Apache Arrow and about 20 modules (`go.sum` from the Mac).
+
+## Pre-mortem — "It is Monday and this failed. Why?"
+| # | Cause | Guard |
+|---|---|---|
+| 1 | Ran out of time on optional work and narrative README sections | Scope cut (drop S13); README narrative sections (S7–S11) drafted early from the spec, not at the end |
+| 2 | Grader cannot build or run it (cgo, Python env, missing database file) | One `scripts/build.sh` and `make`-free instructions; acceptance on a fresh clone of the Mac; clear message if the database file is missing |
+| 3 | Silently wrong answers: genreless movies dropped, empty-role rows, tiny genres topping a ranking | Row-count checks against the manifest; queries state how many rows they cover; minimum-count option for rankings; tests on synthetic data with known answers |
+| 4 | Go code that only works on the real 5 MB file, or tests that need the network | Query package tested on small synthetic DuckDB files created by the tests themselves |
+| 5 | Version drift: Python or Go DuckDB upgraded on one side | Pinned in `requirements.txt` and `go.mod`; program prints the DuckDB version; check in acceptance |
+
+Gate: the riskiest assumption is confirmed; the plan does not need to change.

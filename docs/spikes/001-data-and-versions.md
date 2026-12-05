@@ -89,3 +89,9 @@ link to it (plus `libpython3.13` for the symbols it needs). With that, the Go sp
 to Python's. This is a **workspace-only** build used to run `moviedb` tests before the Mac; the Mac builds
 with the driver's own prebuilt library and is the official result (L-W5-03). `go.sum` is not modified
 (`-mod=readonly`).
+
+## Addendum E — Accents missing from titles (found running T10 on the real data, 2026-12-05)
+The movies file is pure ASCII (finding 8) because non-ASCII letters were **removed**, not transliterated:
+"Torrente 2: Misin en Marbella" (Misión), "Cinquantenaire du deuxime sexe" (deuxième). Actors keep their
+accents (José). Consequence: searching "misión" finds nothing, "misin" does. Documented in README *Limits*;
+not repaired (we load the source unchanged, constitution Art. 3).

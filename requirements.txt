@@ -1,0 +1,5 @@
+# Python side of the pipeline (CSV -> Polars -> DuckDB). Pinned so that Python and the Go driver
+# use the same DuckDB release (constitution Art. 7: duckdb 2.0.1 <-> duckdb-go/v2 v2.20001.0).
+polars==2.2.0
+duckdb==2.0.1
+pyarrow==26.0.1

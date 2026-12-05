@@ -1,0 +1,24 @@
+version v2.0.1
+rows movies 11502
+rows genres 18548
+rows actors 130002
+rows roles 203027
+genre	Documentary	1047	6.980898
+genre	Short	2055	6.836253
+genre	War	154	6.642857
+genre	Animation	416	6.546875
+genre	Music	112	6.422321
+genre	Drama	4498	6.269675
+genre	Romance	1230	6.119675
+genre	Mystery	300	6.049667
+genre	Comedy	3262	6.032833
+genre	Musical	200	5.968500
+genre	Fantasy	404	5.911139
+genre	Family	461	5.891323
+genre	Crime	670	5.883731
+genre	Western	50	5.778000
+genre	Sci-Fi	363	5.741598
+genre	Adventure	444	5.641892
+genre	Thriller	1274	5.632261
+genre	Action	987	5.622188
+genre	Horror	621	5.248953

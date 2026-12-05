@@ -2,6 +2,7 @@
 
 | Date | Decision | Reason | Documents updated |
 |---|---|---|---|
+| 2026-12-05 | Go tests that need the DuckDB driver run on the Mac only. | Tried building in the workspace with `GOPROXY=direct` (go.sum verification on): every module came from GitHub except `go.duckdb.org/libduckdb/linux-amd64`, served only by DuckDB's module proxy, which the workspace cannot reach. | plan §4 (unchanged) |
 | 2026-12-05 | **Phase 4 approval** (18:46 ET): spec v2, plan v1, tasks v1; Q1–Q8 as recommended. | Luis's approval after R1 triage. | spec §10 |
 | 2026-12-05 | Windows `.exe`: documented build-on-Windows instructions, not built or tested; macOS binary is built and tested. | The DuckDB driver needs cgo, which Go disables when cross-compiling (spike 001 addendum B). | spike 001 |
 | 2026-12-05 | `go.mod` declares `go 1.24` (driver minimum), not the Mac's 1.27. | Claude's workspace has Go 1.24.7 and cannot download a newer toolchain. | spike 001 |

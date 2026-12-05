@@ -72,3 +72,12 @@ From the duckdb-go README (v2.20001.0):
 | 5 | Version drift: Python or Go DuckDB upgraded on one side | Pinned in `requirements.txt` and `go.mod`; program prints the DuckDB version; check in acceptance |
 
 Gate: the riskiest assumption is confirmed; the plan does not need to change.
+
+## Addendum C — Design checks for spec v1 (workspace, DuckDB 2.0.1, 2026-12-05 18:50 ET)
+Script: `/tmp/spike2.py` (throwaway), on the real CSVs.
+- Loading through tables declared with PRIMARY and FOREIGN KEYs (INSERT … SELECT from Polars): 1.56 s.
+  DuckDB refused an orphan genre row and a duplicate movie_id (`ConstraintException`) → FR-2 holds.
+- A collection file can `ATTACH` the IMDb file `(READ_ONLY)` and join `imdb.movies`; a write to the attached
+  file is refused (`InvalidInputException`); the IMDb file's SHA-256 is unchanged afterwards → §6.2, AC-10.
+- A second process opening the collection while another holds it fails with
+  `IO Error: Could not set lock on file …` → the "in use" message of §8.2 must translate this error.

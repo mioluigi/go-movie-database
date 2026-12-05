@@ -1,0 +1,384 @@
+R1 SPEC REVIEW — go-movie-database (MSDS 431 Week 10) — prepared 2026-12-05
+
+YOUR ROLE: independent reviewer. You review; you do not rewrite. The builder (Claude) will triage every
+finding as accept / adjust / reject with a reason, and test testable claims first.
+
+STEP 0 — RECEIPT CHECK (answer first): list every "===== FILE: … =====" header you received in this bundle,
+with its last line. If any file is missing or cut off, say so and stop.
+
+THE ASSIGNMENT (summarised in docs/intake.md as steps S1–S13 and rubric criteria C1–C5, D1–D3): load four
+IMDb CSV files (movies, genres, actors, roles; 2000+) with Python/Polars into DuckDB; write a Go program that
+queries it (including a JOIN, e.g. genres by rank); README sections on setup, a personal-collection table,
+purpose and user interactions, enhancements; optional recommender design, Python-vs-Go timing, SQLite repeat.
+Rubric: coding (20), testing & metrics (20), design incl. reuse (20), documentation (20), application:
+executable, runs to completion, validates input, clean UX (20).
+
+REVIEW THE SPEC (specs/001-movie-database/spec.md) FOR:
+1. Coverage: is every assignment step S1–S12 and every criterion C1–C5, D1–D3 met by a requirement with
+   an acceptance criterion? Name any gap.
+2. Testability: any requirement or acceptance criterion that cannot be checked by a test or command.
+3. Limits and consequences (§8): missing boundaries, failure modes or unintended consequences (data, users,
+   external systems). Anything that could give a silently wrong answer.
+4. Consistency: contradictions between the spec, the constitution, the spike evidence and the decisions log.
+5. Design risks: anything in §6 (data model, separate collection file) or the Go/Python split that is likely
+   to fail on a Mac or for the grader.
+6. The open decisions Q1–Q8: agree or disagree with each recommendation, with a reason.
+
+FORMAT: numbered findings R1-01, R1-02, … each with: severity (high / medium / low), the file and section
+that is your evidence, the problem, and a proposed fix (the property needed, not necessarily the mechanism).
+Then your view on Q1–Q8. Then an overall readiness verdict (ready / ready with changes / not ready).
+Do not invent facts about files you did not receive; quote the line you rely on.
+
+===== FILE: docs/intake.md =====
+# Intake (Phase 0) — Week 10: Building a Personal Movie Database
+
+Assignment: MSDS 431, Week 10. Due Sunday 2026-12-06 (assumed 11:59 PM ET; to confirm).
+Roles: Owner Luis Varela · Builder Claude (Claude Code) · Reviewer Gemini (R1 spec, R2 repository).
+
+## Assignment steps
+
+| ID | Step |
+|---|---|
+| S1 | Download the four edited IMDb files (movies, genres, actors, roles; 2000 and later) |
+| S2 | Define a relational database schema for them |
+| S3 | Read the CSVs into Polars DataFrames in Python, with a schema matching S2 |
+| S4 | Store the DataFrames as tables in a DuckDB database |
+| S5 | Write a Go program that accesses the DuckDB database |
+| S6 | Show SQL queries from Go, including a JOIN (e.g. which genres get the highest ranks) |
+| S7 | README: describe setting up the database (the brief says "SQLite": see Q1) |
+| S8 | README: a personal-collection table (movies owned, location, personal ratings) |
+| S9 | README: purpose, user interactions beyond SQL, what a useful Go movie app looks like, advantages over IMDb |
+| S10 | README: database enhancements and further application development |
+| S11 | (optional) README: data and tables for a personal recommendation system |
+| S12 | (optional) Compare Python- and Go-based query performance on DuckDB |
+| S13 | (optional) Repeat with SQLite and compare query performance |
+
+## Success criteria
+
+| ID | Criterion (points) |
+|---|---|
+| C1 | Coding rules, organization, aesthetics — modules, idiomatic Go, naming, comments (20) |
+| C2 | Testing and software metrics — unit tests, synthetic data, logs, profiles, memory/CPU (20) |
+| C3 | Design and development — clean design meeting all requirements; reusable modules (20) |
+| C4 | Documentation — Git/GitHub, README with roles of programs and data, how to test and use (20) |
+| C5 | Application — executable build instructions, runs to completion, validates input, clean UX (20) |
+| D1 | Cloneable repository URL ending in `.git` in the Canvas comment |
+| D2 | README with complete documentation, including how to run and test |
+| D3 | README section **GenAI Tools** plus conversation logs |
+
+## Proposed scope cut (deadline mode)
+Do S11 (design in the README only) and S12; drop S13. Risk: none graded (S13 is optional).
+Status: proposed 2026-12-05, awaiting Luis; if unanswered it is taken and logged in `decisions.md`.
+
+## Task location
+«you» = Claude's workspace · «Mac» = official machine (Luis).
+Workspace cannot reach the Go module proxy, so anything importing the DuckDB Go driver is built «Mac» first.
+
+===== FILE: docs/constitution.md =====
+# Constitution — go-movie-database
+
+Non-negotiable rules for this repository. Each rule names the success criterion it protects
+(S = assignment step, C = rubric criterion, D = deliverable; see `docs/intake.md`).
+A rule changes only through a dated entry in `docs/decisions.md`.
+
+| Art. | Rule | Protects |
+|---|---|---|
+| 1 | **Spec before code.** `specs/001-movie-database/spec.md` says what and why; `plan.md` says how. When code shows the spec is wrong, the spec is fixed first. | all |
+| 2 | **Every number is generated.** Tables and headline figures in the README come from scripts reading files in `results/`; nothing numeric is typed by hand. | C2, C4, S12 |
+| 3 | **No silent data loss.** The four source CSVs are loaded unchanged. Row counts in DuckDB must equal the counts in `data/MANIFEST.tsv`. A query that drops rows (such as an inner join that leaves out movies without a genre) says so in its output or in the README. | S3, S4, S6, C3 |
+| 4 | **Reuse is a requirement.** The Go query code lives in a package with no knowledge of the command-line interface, and is tested on its own. | C3 |
+| 5 | **Users get explanations, not stack traces.** Every user input is validated. Invalid input gets a plain-language message on stderr and a documented exit code (0 = success, 1 = runtime failure, 2 = usage error), tested on the built binary. | C5 |
+| 6 | **Tests first, offline, honest.** A failing test comes before the code. Tests use small synthetic DuckDB files derived from the real data's shape, never the network. Critical tests are mutation-checked. | C2 |
+| 7 | **One DuckDB version on both sides.** Python and Go use the same pinned DuckDB release, so a file written by Python can be opened by Go. The Go program reports the DuckDB version it runs. | S4, S5 |
+| 8 | **No personal data or secrets in the repository.** Any example of a personal movie collection uses invented data. Luis's real collection, if used, stays outside the public repository. | S8, D |
+| 9 | **Provenance for third-party data.** Each source CSV is recorded with its origin, size, SHA-256 and download time, and checked by `scripts/check-inputs.sh` before commit and before every measurement and acceptance run. The IMDb-derived data is used for coursework only. | S1, C4 |
+| 10 | **The Mac is the official machine.** `go.mod`/`go.sum` are generated there; measurements and acceptance run there on a clean, up-to-date clone. | C2, C5 |
+| 11 | **Honest disclosure.** The README's *GenAI Tools* section names each tool, its role and its plan (Claude Pro; Gemini Ultra), and links the exported conversations in `docs/ai-dialogs/`. | D3 |
+
+===== FILE: docs/decisions.md =====
+# Decisions (newest first)
+
+| Date | Decision | Reason | Documents updated |
+|---|---|---|---|
+| 2026-12-05 | Windows `.exe`: documented build-on-Windows instructions, not built or tested; macOS binary is built and tested. | The DuckDB driver needs cgo, which Go disables when cross-compiling (spike 001 addendum B). | spike 001 |
+| 2026-12-05 | `go.mod` declares `go 1.24` (driver minimum), not the Mac's 1.27. | Claude's workspace has Go 1.24.7 and cannot download a newer toolchain. | spike 001 |
+| 2026-12-05 | Pin DuckDB Go driver v2.20001.0 and Python duckdb 2.0.1 (with polars 2.2.0, pyarrow 26.0.1). | P1 confirmed on the Mac: identical results from Python and Go (spike 001 addendum A). | requirements.txt, spike 001 |
+| 2026-12-05 | Source CSVs are committed only after `scripts/check-inputs.sh` exists, with a manifest. Luis's SHA-256 match the workspace copies. | Constitution Art. 9; the workspace copies came by chat attachment (L-W7-08). | spike 001 |
+
+===== FILE: docs/spikes/001-data-and-versions.md =====
+# Spike 001 — The real data, and Python ↔ Go DuckDB compatibility
+
+Started 2026-12-05. Throwaway evidence; findings feed the spec.
+
+## Environment probe (Claude's workspace, 2026-12-05)
+- Go 1.24.7 linux/amd64, gcc present; Python 3.13; Polars 2.2.0; DuckDB (Python) 2.0.1; pyarrow installed.
+- GitHub over git: reachable (clone, push). **Go module proxy (`proxy.golang.org`): blocked.**
+  Consequence: code importing the DuckDB Go driver is first compiled and tested on the Mac.
+- Northwestern archive and Canvas: blocked. The CSVs reached the workspace as chat attachments (used here
+  for profiling only); the committed copies must match the hashes of Luis's downloads.
+
+## Riskiest assumption: Go can open the file Python writes
+- Latest DuckDB Go driver: `github.com/duckdb/duckdb-go/v2 v2.20001.0` (go.mod requires
+  `duckdb-go-bindings v0.20001.0`, i.e. DuckDB 2.0.1; tag scheme v2.MMmmpp). Found from the GitHub repo.
+- Python DuckDB in the workspace: 2.0.1 (`select version()` → `v2.0.1`).
+- **Prediction P1:** a file written by Python DuckDB 2.0.x opens in the Go driver v2.20001.0 and returns
+  identical query results. *Assumes* the Mac's Python DuckDB is also 2.0.x (not yet known). If the Mac has a
+  newer Python DuckDB than the driver, the file may not open. **Status: to test on the Mac.**
+
+## The data (all rows profiled with Polars; SHA-256 of the workspace copies)
+
+| File | Rows | Columns | SHA-256 (first 12) |
+|---|---:|---|---|
+| movies | 11,502 | movie_id, name, year, rank | 565a45116141 |
+| genres | 18,548 | movie_id, genre | c93e17bf2d26 |
+| actors | 130,002 | actor_id, first_name, last_name, gender | 32da98d1062a |
+| roles | 203,027 | actor_id, movie_id, role | cb29236683c2 |
+
+Findings that become requirements or documented limits:
+1. `movie_id` and `actor_id` are unique; no foreign-key orphans in genres or roles; every actor has a role.
+2. Years run 2000–2004 only (2004 has 1,138 movies, under half the other years: a partial year).
+3. `rank` is present for every movie, range 1.0–9.9.
+4. **1,279 movies (11 %) have no genre.** An inner join on genres silently leaves them out (constitution Art. 3).
+5. 19 genres; Short (2,055) and Documentary (1,047) are large and rank highest, which a "best genre"
+   answer should mention. Spike query (inner join, mean rank): Documentary 6.98 … Horror 5.25.
+6. **`role` is empty in 17,386 roles (8.6 %)** → nullable column. 6 actor–movie pairs carry 2–3 roles each,
+   so (actor_id, movie_id) is not a key. Role text is cut at 29 characters in the source
+   ("The Tonight Show with Jay Len").
+7. 539 titles and 10 last names carry literal single quotes from IMDb (`'15'`, `'El Cigala'`); titles hold
+   commas and IMDb's "Title, The" ordering. Kept as is; matters for search.
+8. Actors file is UTF-8 with accents (José); movies and genres are ASCII.
+
+Load in the workspace (Polars → DuckDB, 4 tables): 3.2 s, database file 5.0 MB.
+
+## Addendum A — P1 tested on the Mac (2026-12-05 18:21 ET) — CONFIRMED
+Evidence: output of `docs/spikes/001/run_on_mac.sh` pasted by Luis.
+- Mac: macOS 27.2.1, arm64, 10 cores, Go 1.27.2, Apple clang 21, Python 3.12.7 (conda base; the spike used
+  a `.venv` with the pinned `requirements.txt`: polars 2.2.0, duckdb 2.0.1, pyarrow 26.0.1).
+- The SHA-256 of Luis's four downloads equal the workspace copies (table above, all 64 hex digits).
+- Python wrote the file; the Go driver v2.20001.0 opened it read-only; both report `v2.0.1`, the same row
+  counts, and the same 19 genre lines to 6 decimals. Mac output = workspace output (`diff` empty).
+- Python load + query: about 1 s on the Mac; first `go build` with the driver: 26 s (downloads + cgo link).
+
+## Addendum B — Driver defaults (decisions someone else made)
+From the duckdb-go README (v2.20001.0):
+- Opening a path with no options is **read-write**: a reader can change or lock the file. Our program opens
+  the IMDb database `access_mode=read_only` unless it is writing the personal-collection table.
+- `threads` defaults to DuckDB's own setting (all cores); recorded with every measurement.
+- **cgo is required.** Go turns cgo off when cross-compiling, so a Windows `.exe` cannot be built on the Mac
+  without a Windows C toolchain. The driver ships prebuilt libraries for darwin-arm64/amd64, linux-amd64/arm64,
+  windows-amd64. Consequence for C5: we build and test a macOS binary (and `.app` bundle if time allows) and
+  document the Windows build as "build on Windows with gcc (MinGW)" — documented, not tested.
+- The driver pulls in Apache Arrow and about 20 modules (`go.sum` from the Mac).
+
+## Pre-mortem — "It is Monday and this failed. Why?"
+| # | Cause | Guard |
+|---|---|---|
+| 1 | Ran out of time on optional work and narrative README sections | Scope cut (drop S13); README narrative sections (S7–S11) drafted early from the spec, not at the end |
+| 2 | Grader cannot build or run it (cgo, Python env, missing database file) | One `scripts/build.sh` and `make`-free instructions; acceptance on a fresh clone of the Mac; clear message if the database file is missing |
+| 3 | Silently wrong answers: genreless movies dropped, empty-role rows, tiny genres topping a ranking | Row-count checks against the manifest; queries state how many rows they cover; minimum-count option for rankings; tests on synthetic data with known answers |
+| 4 | Go code that only works on the real 5 MB file, or tests that need the network | Query package tested on small synthetic DuckDB files created by the tests themselves |
+| 5 | Version drift: Python or Go DuckDB upgraded on one side | Pinned in `requirements.txt` and `go.mod`; program prints the DuckDB version; check in acceptance |
+
+Gate: the riskiest assumption is confirmed; the plan does not need to change.
+
+## Addendum C — Design checks for spec v1 (workspace, DuckDB 2.0.1, 2026-12-05 18:50 ET)
+Script: `/tmp/spike2.py` (throwaway), on the real CSVs.
+- Loading through tables declared with PRIMARY and FOREIGN KEYs (INSERT … SELECT from Polars): 1.56 s.
+  DuckDB refused an orphan genre row and a duplicate movie_id (`ConstraintException`) → FR-2 holds.
+- A collection file can `ATTACH` the IMDb file `(READ_ONLY)` and join `imdb.movies`; a write to the attached
+  file is refused (`InvalidInputException`); the IMDb file's SHA-256 is unchanged afterwards → §6.2, AC-10.
+- A second process opening the collection while another holds it fails with
+  `IO Error: Could not set lock on file …` → the "in use" message of §8.2 must translate this error.
+
+===== FILE: specs/001-movie-database/spec.md =====
+# Spec 001 — Personal movie database (v1, 2026-12-05)
+
+Status: draft for R1 review. Evidence: `docs/spikes/001-data-and-versions.md` (cited as *spike §…*).
+Steps S1–S13 and criteria C1–C5, D1–D3: `docs/intake.md`. Rules: `docs/constitution.md` (Art. 1–11).
+
+## 1. Problem
+A movie collector wants to learn Go by building a database-backed application on a public archive of IMDb
+data (movies released 2000–2004, with genres, actors and roles). Data science work is often done in Python;
+the assignment asks whether Go can take over the application side while sharing one DuckDB database.
+
+## 2. Objective and users
+**Objective.** A personal movie companion: a Go command-line application that answers questions about the
+IMDb catalogue and keeps the collector's own collection beside it, so questions IMDb alone cannot answer
+("which of my movies does IMDb rank highest?", "where are my horror films?", "how do my ratings compare with
+IMDb's?") take one command.
+
+**Users.** (U1) The collector, on a Mac, at the terminal. (U2) The grader, who clones the repository,
+builds the database and the program, and runs the tests. (U3) A future developer reusing the Go query package.
+
+## 3. Scope
+In: S1–S12. Out: S13 (SQLite repeat; scope cut accepted 2026-12-05), a graphical or web interface, IMDb
+data after 2004, live IMDb access, multi-user use.
+
+## 4. Functional requirements
+
+### Data load (Python) — S1–S4
+- **FR-1** `loader/load_movies.py` reads the four CSVs from `data/` with Polars, using an explicit schema per
+  file (§6); a file whose header differs from the schema is refused.
+- **FR-2** It writes the DuckDB database `data/movies.duckdb` with the tables of §6, including primary and
+  foreign keys, so DuckDB itself rejects duplicate IDs and orphans.
+- **FR-3** After loading, row counts in DuckDB must equal those in `data/MANIFEST.tsv`; otherwise the load
+  fails and no database file is left in place (it writes to a temporary file and renames it at the end).
+
+### Go application `movies` — S5, S6, S9
+- **FR-4** `movies info` — prints the database path, the DuckDB version and the row count of each table,
+  and whether each matches the manifest.
+- **FR-5** `movies top-genres [--min-movies N] [--limit N]` — genres ordered by mean IMDb rank (a JOIN of
+  movies and genres), with the number of movies per genre, and a line stating how many movies have no genre
+  and are therefore not counted (spike finding 4).
+- **FR-6** `movies search TEXT [--year YYYY] [--limit N]` — titles containing TEXT, case-insensitive, with year and rank,
+  ordered by rank (highest first), at most `--limit` rows (default 20).
+- **FR-7** `movies cast MOVIE_ID` — the movie's title, year, rank, genres, and its actors with their roles
+  (empty roles shown as "—").
+- **FR-8** `movies collection add MOVIE_ID --location TEXT [--rating N]` — adds a movie to the collection,
+  or updates it if already there.
+- **FR-9** `movies collection list [--genre G]` — the collection with title, year, IMDb rank, location and
+  personal rating; optional genre filter.
+- **FR-10** `movies collection compare` — for rated movies, personal rating next to IMDb rank and the
+  difference; summary of mean difference.
+- **FR-11** `movies collection remove MOVIE_ID`.
+- **FR-12** `movies help` and `movies COMMAND -h` — usage for every command.
+
+### Reuse — C3
+- **FR-R1** All database access is in Go package `moviedb` (no flag parsing, no printing); the command in
+  `cmd/movies` only parses input, calls `moviedb`, and formats output.
+- **FR-R2** `moviedb` works on any DuckDB file with the §6 tables; its tests create their own small files.
+
+### Documentation — S7–S11, D2, D3
+- **FR-D1** README sections: setup of the database (S7), personal-collection design (S8), purpose,
+  interactions and the case for a Go app over IMDb (S9), enhancements (S10), recommender data and tables
+  (S11), Python vs Go performance (S12, generated tables), Limits (§8), how to build, test and use,
+  GenAI Tools (D3).
+
+## 5. Non-functional requirements
+- **NFR-1** Correctness first: every query has a test on synthetic data with a known answer.
+- **NFR-2** Inputs validated before any query (§8.1); SQL always uses parameters, never string-built values.
+- **NFR-3** Every command opens the IMDb database read-only; only the collection file (§6.2) is ever written.
+- **NFR-4** Exit codes: 0 success, 1 runtime failure (missing or unreadable database, query error),
+  2 usage error (unknown command, bad flag or value). Messages on stderr in plain language with the fix.
+- **NFR-5** Logs and metrics (C2): `--verbose` writes structured timing logs (`log/slog`) to stderr;
+  benchmarks report time and allocations; measurement records peak memory of the whole program.
+- **NFR-6** Same DuckDB release in Python and Go (Art. 7): duckdb 2.0.1 / duckdb-go v2.20001.0.
+- **NFR-7** Builds with `go build` on macOS arm64 (official machine); `go.mod` declares go 1.24.
+- **NFR-8** Every command on the full data answers within 1 s on the Mac (generous; spike load took ~1 s).
+
+## 6. Data model
+
+### 6.1 IMDb database `data/movies.duckdb` (generated, git-ignored)
+| Table | Columns | Keys |
+|---|---|---|
+| movies | movie_id BIGINT, name VARCHAR NOT NULL, year SMALLINT NOT NULL, rank DOUBLE NOT NULL | PK movie_id |
+| genres | movie_id BIGINT, genre VARCHAR | PK (movie_id, genre); FK movie_id → movies |
+| actors | actor_id BIGINT, first_name VARCHAR, last_name VARCHAR, gender VARCHAR(1) | PK actor_id |
+| roles | actor_id BIGINT, movie_id BIGINT, role VARCHAR (nullable) | no PK (spike finding 6); FK actor_id → actors, movie_id → movies |
+
+### 6.2 Personal collection `~/.go-movie-database/collection.duckdb` (outside the repository)
+| Table | Columns | Keys |
+|---|---|---|
+| collection | movie_id BIGINT, location VARCHAR NOT NULL, personal_rating SMALLINT NULL (1–10), added_at TIMESTAMP | PK movie_id |
+
+Collection commands open this file read-write and `ATTACH` the IMDb file read-only to join titles. The
+movie_id must exist in the IMDb database (checked by the program, since DuckDB has no cross-file FK).
+Path overridable with `--collection PATH`; IMDb path with `--db PATH`.
+
+## 7. Acceptance criteria
+| ID | Criterion | Test |
+|---|---|---|
+| AC-1 | Loader builds `data/movies.duckdb`; counts equal the manifest (11,502 / 18,548 / 130,002 / 203,027) | loader test + `movies info` in acceptance |
+| AC-2 | Loader refuses a CSV with a wrong header, and an orphan genre row; no database file left behind | loader tests on synthetic CSVs |
+| AC-3 | `top-genres` on synthetic data returns the known order and counts, and the genreless line | Go unit test |
+| AC-4 | `top-genres` on real data matches spike 001 (Documentary 6.980898 first, Horror 5.248953 last) | acceptance |
+| AC-5 | `search` is case-insensitive, respects `--year` and `--limit`, treats `%`, `_` and `'` in TEXT literally | Go unit tests |
+| AC-6 | `cast` lists actors with "—" for empty roles; unknown MOVIE_ID → exit 1 with "no movie with id N" | unit + binary tests |
+| AC-7 | Collection add/update/list/compare/remove work; adding an unknown movie is refused | unit tests on temp files |
+| AC-8 | Every invalid input in §8.1 → exit 2 and its message; tested on the built binary | `scripts/acceptance.sh` |
+| AC-9 | Missing IMDb database → exit 1 with the command that builds it | binary test |
+| AC-10 | Running any read command leaves the IMDb file byte-identical (read-only) | acceptance (hash before/after) |
+| AC-11 | `moviedb` has no imports of `flag`, `fmt.Print*` or `os.Exit` | test or acceptance grep |
+| AC-12 | Python vs Go timings and Go memory are generated into `results/` and README tables | `scripts/measure.sh`, `scripts/readme-tables.sh` |
+| AC-13 | `scripts/acceptance.sh` passes on a fresh clone on the Mac | Phase 10 |
+| AC-14 | Critical tests are mutation-checked (record in `docs/mutation-checks.md`) | Phase 5 |
+
+## 8. Limits and consequences
+
+### 8.1 Boundaries (supported inputs; what is rejected, with message and exit code)
+| Input | Accepted | Rejected → message (exit 2) |
+|---|---|---|
+| command | info, top-genres, search, cast, collection add/list/compare/remove, help | `unknown command "X"; run "movies help"` |
+| MOVIE_ID | integer ≥ 1 | `movie id must be a whole number ≥ 1, got "X"` |
+| TEXT (search) | 2–100 characters after trimming | `search text must be 2–100 characters` |
+| --year | 2000–2004 | `year must be between 2000 and 2004 (the data covers only those years)` |
+| --limit | 1–500 | `limit must be between 1 and 500` |
+| --min-movies | 1–10000 | `min-movies must be between 1 and 10000` |
+| --rating | integer 1–10 | `rating must be a whole number from 1 to 10` |
+| --location | 1–100 characters, no control characters | `location must be 1–100 printable characters` |
+| --genre | one of the 19 genres, case-insensitive | `unknown genre "X"; known genres: …` |
+
+Data limits (README *Limits*): years 2000–2004 only, 2004 partial; IMDb ranks as of the archive (2022 copy);
+role text truncated at 29 characters in the source; titles keep IMDb's quotes and "Title, The" order.
+
+### 8.2 Failure behaviour
+| Situation | Behaviour |
+|---|---|
+| IMDb database missing | exit 1: `database not found at PATH; build it with: .venv/bin/python loader/load_movies.py` |
+| Database of another schema or version | exit 1 naming the missing table or the version found |
+| Loader: bad CSV, key violation, count mismatch | exit 1, message names file and row count; temp file removed; old database untouched |
+| Loader interrupted / disk full | temp file only; existing database untouched (rename is the last step) |
+| Collection file locked by another `movies` process | exit 1: `collection is in use by another program; try again` |
+| Network loss | not applicable: no network at run time |
+
+### 8.3 Unintended consequences
+| Area | Risk | Guard |
+|---|---|---|
+| Data — privacy | Personal collection (what you own, where) published on GitHub | Collection file outside the repository by default (Art. 8); `.gitignore` covers `*.duckdb` |
+| Data — loss | Rebuilding the IMDb database erases the collection | Separate files (§6.2); loader never touches the collection |
+| Data — overwriting | A read command changes or locks the IMDb file | Read-only open (NFR-3), AC-10 |
+| Users — misleading output | "Best genre" driven by tiny genres or by Shorts/Documentaries; genreless movies silently missing | Counts shown, `--min-movies`, genreless line (FR-5); README note |
+| Users — silent wrong answers | Empty result read as "no such movie"; NaN means | Empty results say so explicitly; means only over non-empty sets; tests |
+| Users — wrong year scope | Searching for a 2010 film returns nothing without explanation | `--year` bounds message; README *Limits* |
+| External | IMDb data reused beyond coursework | Provenance and terms note in `data/MANIFEST.tsv` and README |
+
+## 9. Traceability
+| Req | S | C/D |
+|---|---|---|
+| FR-1–3, §6.1 | S1–S4 | C3, C2 |
+| FR-4–7, FR-12 | S5, S6 | C3, C5 |
+| FR-8–11, §6.2 | S8 (built, beyond README) | C3, C5 |
+| FR-R1–R2 | S5 | C3 |
+| FR-D1 | S7–S12 | C4, D2, D3 |
+| NFR-1, AC-3–8, AC-14 | S6 | C2 |
+| NFR-4, §8 | — | C5 |
+| NFR-5, AC-12 | S12 | C2 |
+| NFR-6–7 | S4, S5 | C3, C5 |
+
+## 10. Open decisions (recommendation and reason)
+- **Q1** The brief's README step says "SQLite". → Describe the **DuckDB** setup (what we built) and note the
+  wording. *Reason:* every other step names DuckDB; S13 (SQLite) is cut.
+- **Q2** Where the collection lives. → **Separate file in `~/.go-movie-database/`**. *Reason:* privacy and no
+  loss on rebuild (§8.3).
+- **Q3** Interface. → **CLI subcommands** (assumed 2026-12-05; Luis did not object). *Reason:* every input
+  validated and tested on the built binary; fastest to build well.
+- **Q4** Commit the four CSVs (8.7 MB) to the public repository. → **Yes, with manifest and terms note.**
+  *Reason:* a fresh clone must rebuild the database (AC-13); data is public, coursework use.
+- **Q5** Personal rating scale. → **Whole numbers 1–10.** *Reason:* comparable with IMDb's 1–10 rank;
+  simple validation.
+- **Q6** S12 timing method. → Same queries on the same file; 30 repetitions after 3 warm-ups; median
+  in-process query time for each language; process start reported separately. *Reason:* compares the query
+  engines' client paths fairly (both call the same DuckDB 2.0.1).
+- **Q7** A `suggest` command. → **README design only (S11)**, code only if the build ends early.
+  *Reason:* time; it is optional.
+- **Q8** Executable (C5). → macOS binary via `scripts/build.sh`, plus a minimal `.app` wrapper only if
+  time allows; Windows documented, not built (spike addendum B). *Reason:* cgo blocks cross-compiling.
+
+===== FILE: requirements.txt =====
+# Python side of the pipeline (CSV -> Polars -> DuckDB). Pinned so that Python and the Go driver
+# use the same DuckDB release (constitution Art. 7: duckdb 2.0.1 <-> duckdb-go/v2 v2.20001.0).
+polars==2.2.0
+duckdb==2.0.1
+pyarrow==26.0.1
+
+===== END OF BUNDLE =====

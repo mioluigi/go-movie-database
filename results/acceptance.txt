@@ -38,6 +38,7 @@ ok   min-movies out of range
 ok   rating out of range
 ok   location with control character
 ok   location required
+ok   question mark in --db path (R2-06)
 ok   genre too long
 ok   help exits 0
 == Run-time failures → exit 1 (AC-9, §8.2)
@@ -49,7 +50,7 @@ ok   list before any add: empty message
 ok   reading did not create the collection folder (AC-7c)
 ok   add rated
 ok   add unrated
-ok   update keeps the rating
+ok   update keeps the rating and says so (R2-01)
 ok   list totals
 ok   list shows kept rating
 ok   compare over rated only
@@ -57,6 +58,9 @@ ok   add unknown movie refused
 ok   remove
 ok   remove absent → exit 1
 ok   collection folder is private (0700)
+== No home folder and no --collection (R2-05)
+ok   collection command without a default path → exit 1
+ok   nothing created in the working folder (R2-05)
 == Collection in use by another program (§8.2)
 ok   locked collection → exit 1 with plain message
 == Read-only IMDb database (AC-10, NFR-3)
@@ -66,9 +70,11 @@ ok   moviedb does not import flag (AC-11)
 ok   moviedb neither prints nor exits (AC-11)
 ok   no database or collection file tracked by Git (AC-18, Art. 8)
 ok   measurement results present (AC-12)
+ok   results describe the current code: nothing measured changed since c1a1987 (R2-03)
 ok   README tables regenerate with no diff (AC-17, Art. 2)
 ok   README has the GenAI Tools section (AC-19, D3)
 ok   README names the tools and plans (AC-19)
 ok   conversation index exists (AC-19)
+ok   every relative link in README and the index resolves (R2-07)
 
-acceptance: 61 passed, 0 failed
+acceptance: 66 passed, 0 failed

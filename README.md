@@ -260,38 +260,38 @@ from start to exit, with its peak memory. Method: spec NFR-5; script: `scripts/m
 with uncommitted changes or behind GitHub, and records the commit it measured).
 
 <!-- BEGIN GENERATED: measurements -->
-Measured on commit `10984d9`, 2026-12-05 19:09 EST: macOS 27.2.1 , Apple M1 Max (10 cores); go1.27.2; Python 3.12.7, Polars 2.2.0, DuckDB 2.0.1.
+Measured on commit `c1a1987`, 2026-12-05 19:44 EST: macOS 27.2.1, Apple M1 Max (10 cores); go1.27.2; Python 3.12.7, Polars 2.2.0, DuckDB 2.0.1.
 
 **Query time** (one open read-only connection; 3 warm-ups, then 30 runs; time to read every row):
 
 | Query | Rows | Python median ms | Go median ms | Go ÷ Python |
 |---|---:|---:|---:|---:|
-| top_genres | 19 | 1.67 | 1.61 | 0.96 |
-| search_matrix | 4 | 1.19 | 1.38 | 1.15 |
-| cast_336265 | 86 | 5.21 | 5.03 | 0.96 |
+| top_genres | 19 | 1.78 | 1.62 | 0.91 |
+| search_matrix | 4 | 1.17 | 1.32 | 1.13 |
+| cast_336265 | 86 | 5.24 | 5.04 | 0.96 |
 
 **Whole program** (`bin/movies`, 10 runs each: start-up, open, query, print, exit):
 
 | Command | Median ms | Max ms | Peak memory MB | Within 1 s (NFR-8) |
 |---|---:|---:|---:|---|
-| `movies info` | 51.3 | 118.8 | 41.2 | yes |
-| `movies top-genres` | 41.0 | 48.1 | 47.9 | yes |
-| `movies search matrix` | 39.0 | 44.8 | 38.7 | yes |
-| `movies cast 336265` | 45.3 | 50.6 | 54.2 | yes |
-| `movies collection list` | 38.0 | 43.4 | 42.7 | yes |
-| `movies collection compare` | 37.5 | 38.8 | 42.5 | yes |
+| `movies info` | 52.3 | 62.1 | 41.7 | yes |
+| `movies top-genres` | 42.4 | 47.3 | 47.3 | yes |
+| `movies search matrix` | 36.8 | 38.9 | 38.7 | yes |
+| `movies cast 336265` | 49.7 | 106.5 | 54.1 | yes |
+| `movies collection list` | 38.6 | 42.9 | 42.5 | yes |
+| `movies collection compare` | 38.6 | 60.2 | 42.6 | yes |
 
-**Python loader** (CSV → Polars → DuckDB, 3 runs): median 0.87 s.
+**Python loader** (CSV → Polars → DuckDB, 3 runs): median 0.94 s.
 
 **Go benchmarks** of `moviedb` on the real database (Go heap only):
 
 | Function | µs/op | B/op | allocs/op |
 |---|---:|---:|---:|
-| TopGenres | 2470.9 | 6,989 | 201 |
-| Search | 1404.1 | 3,789 | 106 |
-| Cast | 5828.6 | 41,779 | 946 |
+| TopGenres | 2480.3 | 7,007 | 201 |
+| Search | 1409.8 | 3,769 | 106 |
+| Cast | 6000.9 | 41,778 | 946 |
 
-**Headline.** Go ÷ Python query time ranges from 0.96 to 1.15 across the three queries (prediction P2, within ×2: held). Every `movies` command finishes in 51 ms or less at the median (prediction P3, under 200 ms: held); the slowest single run took 119 ms (NFR-8 limit 1000 ms).
+**Headline.** Go ÷ Python query time ranges from 0.91 to 1.13 across the three queries (prediction P2, within ×2: held). Every `movies` command finishes in 52 ms or less at the median (prediction P3, under 200 ms: held); the slowest single run took 106 ms (NFR-8 limit 1000 ms).
 <!-- END GENERATED -->
 
 **Reading the numbers.** Both languages hand the SQL to the same DuckDB engine (C++), so the query itself

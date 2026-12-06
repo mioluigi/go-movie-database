@@ -121,7 +121,9 @@ func TestCollectionFlow(t *testing.T) {
 	if _, err := os.Stat(f.collection); !os.IsNotExist(err) {
 		t.Fatal("collection list created the collection file")
 	}
-	code, _, stderr := f.movies("collection", "remove", "1")
+	code, _, stderr := f.movies("collection", "list", "--genre", "Opera")
+	expect(t, "unknown genre on an empty collection", code, 1, stderr, `unknown genre "Opera"`)
+	code, _, stderr = f.movies("collection", "remove", "1")
 	expect(t, "remove before any add", code, 1, stderr, "movie 1 is not in your collection")
 
 	code, stdout, _ = f.movies("collection", "add", "1", "--location", "Shelf A", "--rating", "9")

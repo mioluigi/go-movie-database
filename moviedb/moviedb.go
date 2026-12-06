@@ -178,6 +178,15 @@ func (db *DB) Genres(ctx context.Context) ([]string, error) {
 	return queryGenres(ctx, db.conn, "genres")
 }
 
+// Genre returns the database's spelling of genre (matched case-insensitively), or *UnknownGenreError.
+func (db *DB) Genre(ctx context.Context, genre string) (string, error) {
+	known, err := db.Genres(ctx)
+	if err != nil {
+		return "", err
+	}
+	return findGenre(known, genre)
+}
+
 // queryGenres lists distinct genres from the given table reference ("genres" or "imdb.genres").
 func queryGenres(ctx context.Context, conn *sql.DB, table string) ([]string, error) {
 	rows, err := conn.QueryContext(ctx, "SELECT DISTINCT genre FROM "+table+" ORDER BY genre")

@@ -2,6 +2,7 @@
 
 | Date | Decision | Reason | Documents updated |
 |---|---|---|---|
+| 2026-12-05 | AC-11 amended: `moviedb` may import `os` (file checks, collection folder), but not `flag`, `fmt.Print*` or `os.Exit`. | The v1/v2 wording ("neither flag nor os") was stricter than FR-R1's intent (no flag parsing, no printing, no exit). Found writing T11. | spec AC-11 |
 | 2026-12-05 | T05–T09 (`moviedb`) committed together rather than one commit per task. | They share test helpers and the schema check; written and tested as one unit in deadline mode. Tests were written first for all five. | tasks.md (unchanged) |
 | 2026-12-05 | Workspace runs Go + DuckDB tests by linking the driver to Python's DuckDB 2.0.1 library (`duckdb_use_lib`). | Lets `moviedb` be tested before the Mac; the Mac remains the official result (spike 001 addendum D). | spike 001 |
 | 2026-12-05 | Go tests that need the DuckDB driver run on the Mac only. | Tried building in the workspace with `GOPROXY=direct` (go.sum verification on): every module came from GitHub except `go.duckdb.org/libduckdb/linux-amd64`, served only by DuckDB's module proxy, which the workspace cannot reach. | plan §4 (unchanged) |

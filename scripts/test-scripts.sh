@@ -70,6 +70,21 @@ awk -F'\t' -v OFS='\t' -v s="$size" -v h="$hash" \
   '$1=="aan520_w5a_genres2000After.csv"{$2=s;$3=h}1' "$d/MANIFEST.tsv" > "$d/m" && mv "$d/m" "$d/MANIFEST.tsv"
 expect "bad header fails" 1 "header" "$d"
 
+echo "== lib-checks.sh (the acceptance harness must report a failure as a failure)"
+# Run each helper in a subshell with fresh counters; read back "passed failed".
+harness() { ( source scripts/lib-checks.sh; "$@" >/dev/null; echo "$CHECKS_PASSED $CHECKS_FAILED" ); }
+expect_counts() {
+  local name="$1" want="$2" got
+  shift 2
+  got="$(harness "$@")"
+  if [ "$got" = "$want" ]; then echo "ok   $name"; else echo "FAIL $name: counts \"$got\", want \"$want\""; failures=$((failures + 1)); fi
+}
+expect_counts "check_cmd passes on right exit and text"  "1 0" check_cmd t 2 "bad" sh -c 'echo bad >&2; exit 2'
+expect_counts "check_cmd fails on wrong exit code"       "0 1" check_cmd t 0 ""    sh -c 'exit 2'
+expect_counts "check_cmd fails on missing text"          "0 1" check_cmd t 0 "xyz" sh -c 'echo abc'
+expect_counts "check_true passes on exit 0"              "1 0" check_true t true
+expect_counts "check_true fails on exit 1"               "0 1" check_true t false
+
 echo
 if [ "$failures" -eq 0 ]; then echo "test-scripts: all passed"; exit 0; fi
 echo "test-scripts: $failures failed"; exit 1

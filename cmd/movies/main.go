@@ -156,20 +156,19 @@ func emptyCollection(w io.Writer, cmd cli.Command) error {
 	if cmd.Name == cli.CmdCollectionRemove {
 		return &moviedb.NotInCollectionError{ID: cmd.MovieID}
 	}
-	if err := requireIMDb(cmd.DBPath); err != nil {
-		return err
-	}
-	fmt.Fprintln(w, emptyCollectionMessage)
-	return nil
-}
-
-// requireIMDb opens and closes the IMDb database to report a missing or wrong file consistently.
-func requireIMDb(path string) error {
-	db, err := moviedb.Open(path)
+	// Still check the IMDb database and the genre, so a typo is reported rather than hidden.
+	db, err := moviedb.Open(cmd.DBPath)
 	if err != nil {
 		return err
 	}
-	return db.Close()
+	defer db.Close()
+	if cmd.Genre != "" {
+		if _, err := db.Genre(context.Background(), cmd.Genre); err != nil {
+			return err
+		}
+	}
+	fmt.Fprintln(w, emptyCollectionMessage)
+	return nil
 }
 
 func openDB(path string, logger *slog.Logger) (*moviedb.DB, error) {

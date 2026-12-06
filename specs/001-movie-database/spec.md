@@ -159,7 +159,7 @@ Rules:
 | AC-8 | Every invalid input in §8.1 → exit 2 and its message, with no file opened; tested on the built binary | `scripts/acceptance.sh` |
 | AC-9 | Missing IMDb database → exit 1 with the build command; non-movie DuckDB file → exit 1 naming the missing table | binary tests |
 | AC-10 | Every read command leaves the IMDb file byte-identical (SHA-256 before = after) | acceptance |
-| AC-11 | `moviedb` imports neither `flag` nor `os`, and calls no `fmt.Print*` | acceptance (`go list -deps`/grep) |
+| AC-11 | `moviedb` does not import `flag` and calls neither `fmt.Print*` nor `os.Exit` (amended 2026-12-05: it needs `os` to check and create files) | acceptance (`go list`/grep) |
 | AC-12 | `scripts/measure.sh` writes `results/*.tsv` with the NFR-5 metrics and environment header, refusing a dirty or stale clone; NFR-8 holds for every command | measure run on the Mac |
 | AC-13 | `scripts/acceptance.sh` passes on a fresh clone on the Mac | Phase 10 |
 | AC-14 | Mutation checks recorded in `docs/mutation-checks.md`: for each critical behaviour — genreless count line, exact-first search order, literal `%`/`_` matching, rating kept on update, orphan entries kept, exit-code mapping, loader hash/count refusal, read-only open — a deliberate code change makes at least one test fail for a behavioural reason (not a compile error). Pass = all listed mutations caught. | Phase 5 |

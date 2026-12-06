@@ -252,3 +252,13 @@ func TestGenres(t *testing.T) {
 		t.Errorf("Genres = %v", genres)
 	}
 }
+
+func TestGenreLookup(t *testing.T) {
+	db := openTestDB(t)
+	if g, err := db.Genre(ctx, "sci-fi"); err == nil {
+		t.Errorf("Genre(sci-fi) = %q, want an error (not in the test data)", g)
+	}
+	if g, err := db.Genre(ctx, "drama"); err != nil || g != "Drama" {
+		t.Errorf("Genre(drama) = %q, %v; want Drama", g, err)
+	}
+}

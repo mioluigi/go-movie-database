@@ -70,6 +70,29 @@ awk -F'\t' -v OFS='\t' -v s="$size" -v h="$hash" \
   '$1=="aan520_w5a_genres2000After.csv"{$2=s;$3=h}1' "$d/MANIFEST.tsv" > "$d/m" && mv "$d/m" "$d/MANIFEST.tsv"
 expect "bad header fails" 1 "header" "$d"
 
+echo "== readme-tables (generated README section)"
+fake="$work/readme-fake"; mkdir -p "$fake/results"
+prov='# commit\tabc1234\n# measured\t2026-12-05\n# os\tmacOS\n# cpu\tM (10 cores)\n# go\tgo1.27\n# python\tPython 3.12\n'
+printf "$prov"'language\tquery\truns\tmedian_ms\tmin_ms\tmax_ms\trows\npython\tq1\t30\t2.0\t1.0\t3.0\t19\ngo\tq1\t30\t3.0\t2.0\t4.0\t19\n' > "$fake/results/query_ms.tsv"
+printf "$prov"'command\truns\tmedian_ms\tmin_ms\tmax_ms\tpeak_rss_mb\texit\ninfo\t10\t50.0\t40.0\t60.0\t30.0\t0\n' > "$fake/results/process.tsv"
+printf "$prov"'run\tload_s\n1\t1.50\n2\t1.40\n3\t1.60\n' > "$fake/results/load.tsv"
+: > "$fake/results/go_bench.txt"
+printf '# T\n\n<!-- BEGIN GENERATED: measurements -->\nold\n<!-- END GENERATED -->\nend\n' > "$fake/README.md"
+rt() { MOVIES_README="$fake/README.md" MOVIES_RESULTS="$fake/results" python3 scripts/readme_tables.py "$@" 2>&1; }
+check_rt() { # NAME WANT_EXIT WANT_TEXT ARGS...
+  local name="$1" want_exit="$2" want_text="$3" out got; shift 3
+  out="$(rt "$@")"; got=$?
+  if [ "$got" -eq "$want_exit" ] && printf '%s' "$out" | grep -qF -- "$want_text"; then echo "ok   $name"
+  else echo "FAIL $name: exit $got (want $want_exit), output: $out"; failures=$((failures + 1)); fi
+}
+check_rt "stale README fails --check" 1 "out of date" --check
+check_rt "regeneration writes the README" 0 "README.md updated"
+check_rt "regenerated README passes --check" 0 "up to date" --check
+if grep -qF "| q1 | 19 | 2.00 | 3.00 | 1.50 |" "$fake/README.md"; then echo "ok   table row computed from results"
+else echo "FAIL table row computed from results"; failures=$((failures + 1)); fi
+sed -i.bak 's/1\.50 |/1.49 |/' "$fake/README.md"
+check_rt "hand-edited number fails --check" 1 "out of date" --check
+
 echo "== lib-checks.sh (the acceptance harness must report a failure as a failure)"
 # Run each helper in a subshell with fresh counters; read back "passed failed".
 harness() { ( source scripts/lib-checks.sh; "$@" >/dev/null; echo "$CHECKS_PASSED $CHECKS_FAILED" ); }

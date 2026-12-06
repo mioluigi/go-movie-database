@@ -1,0 +1,5 @@
+# Benchmark queries (spec NFR-5 query_ms): the same SQL text is run by Python (scripts/bench_python.py) and
+# Go (bench/goquery) on the same database file. Format: name<TAB>SQL on one line.
+top_genres	SELECT g.genre, count(*) AS movies, avg(m.rank) AS mean_rank FROM genres AS g JOIN movies AS m USING (movie_id) GROUP BY g.genre ORDER BY mean_rank DESC, g.genre
+search_matrix	SELECT movie_id, name, year, rank, count(*) OVER () AS total FROM movies WHERE name ILIKE '%matrix%' ESCAPE '\' ORDER BY lower(name) = 'matrix' DESC, rank DESC, name, movie_id LIMIT 20
+cast_336265	SELECT a.actor_id, a.first_name, a.last_name, r.role FROM roles AS r JOIN actors AS a USING (actor_id) WHERE r.movie_id = 336265 ORDER BY a.last_name, a.first_name, a.actor_id, r.role NULLS LAST

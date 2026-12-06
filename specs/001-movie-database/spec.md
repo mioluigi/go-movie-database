@@ -107,7 +107,7 @@ Common: global flags `--db PATH` (default `data/movies.duckdb`), `--collection P
   |---|---|---|
   | query_ms | ms | Wall time of one query inside an already-open connection, from issuing it to reading the last row. 3 warm-ups, then 30 runs; report median, min, max. Same SQL, same file, same thread setting in Python and Go. |
   | process_ms | ms | Wall time of one whole run of the program for a command (start-up, open, query, print, exit); median of 10 runs. |
-  | peak_rss_mb | MB | Maximum resident set size of that whole process, from `/usr/bin/time -l` on macOS (bytes ÷ 1,048,576). |
+  | peak_rss_mb | MB | Maximum resident set size of that whole process, from the kernel's rusage via `os.wait4` (the counter `/usr/bin/time -l` prints; amended 2026-12-05), largest over the runs, ÷ 1,048,576. |
   | ns/op, B/op, allocs/op | as named | Go benchmarks of `moviedb` functions (`go test -bench -benchmem`) on the real database; Go heap only (DuckDB's C memory is not included; peak_rss_mb covers it). |
   | load_s | s | Wall time of `loader/load_movies.py`, median of 3 runs. |
 - **NFR-6** Same DuckDB release in Python and Go (Art. 7): duckdb 2.0.1 / duckdb-go v2.20001.0.

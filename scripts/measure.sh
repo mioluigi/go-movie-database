@@ -77,7 +77,10 @@ done
 rm -rf "$(dirname "$collection")"
 echo "measure: process timings done"
 
-# --- 4. Go benchmarks of moviedb on the real database -------------------------------------------------------
+# --- 4. The JOIN answer shown in the README (S6), from the measured build -------------------------------------
+bin/movies top-genres > results/top_genres.txt
+
+# --- 5. Go benchmarks of moviedb on the real database -------------------------------------------------------
 MOVIES_DB="$PWD/data/movies.duckdb" go test -run '^$' -bench . -benchmem -count 1 ./moviedb > results/go_bench.txt
 echo "measure: Go benchmarks done"
 

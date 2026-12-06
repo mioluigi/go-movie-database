@@ -1,7 +1,8 @@
 """Generate the README's measurement section from results/ (constitution Art. 2; spec AC-17).
 
 Usage: python scripts/readme_tables.py [--check]
-Replaces the text between <!-- BEGIN GENERATED: measurements --> and <!-- END GENERATED --> in README.md.
+Replaces the text between each <!-- BEGIN GENERATED: NAME --> and <!-- END GENERATED --> pair in README.md
+(NAME = data, answers, measurements).
 With --check, changes nothing: exit 0 and print "up to date" if the README already matches, else exit 1
 and show the difference. Standard library only.
 """
@@ -16,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # Overridable for the script's own tests (scripts/test-scripts.sh).
 README = Path(os.environ.get("MOVIES_README", ROOT / "README.md"))
 RESULTS = Path(os.environ.get("MOVIES_RESULTS", ROOT / "results"))
-BEGIN = "<!-- BEGIN GENERATED: measurements -->"
+DATA = Path(os.environ.get("MOVIES_DATA", ROOT / "data"))
 END = "<!-- END GENERATED -->"
 NFR8_LIMIT_MS = 1000  # spec NFR-8
 P3_LIMIT_MS = 200     # plan §3, prediction P3
@@ -47,7 +48,25 @@ def go_bench_rows():
     return rows
 
 
-def generate():
+def generate_data():
+    """The data table, from data/MANIFEST.tsv (rows per file)."""
+    out = ["| Table | Rows | Source file | Bytes | SHA-256 (first 12) |", "|---|---:|---|---:|---|"]
+    for line in (DATA / "MANIFEST.tsv").read_text(encoding="utf-8").splitlines():
+        fields = line.split("\t")
+        if line.startswith("#") or fields[0] == "file" or len(fields) < 5:
+            continue
+        table = fields[0].removeprefix("aan520_w5a_").removesuffix("2000After.csv")
+        out.append(f"| {table} | {int(fields[3]):,} | `{fields[0]}` | {int(fields[1]):,} | `{fields[2][:12]}` |")
+    return "\n".join(out)
+
+
+def generate_answers():
+    """The output of `movies top-genres` saved by measure.sh."""
+    text = (RESULTS / "top_genres.txt").read_text(encoding="utf-8").rstrip("\n")
+    return "```text\n$ movies top-genres\n" + text + "\n```"
+
+
+def generate_measurements():
     provenance, query_rows = read_tsv("query_ms.tsv")
     _, process_rows = read_tsv("process.tsv")
     _, load_rows = read_tsv("load.tsv")
@@ -110,20 +129,34 @@ def generate():
     return "\n".join(out)
 
 
+SECTIONS = {"data": generate_data, "answers": generate_answers, "measurements": generate_measurements}
+
+
+def regenerate(text):
+    """Return text with every generated section replaced; raises ValueError for missing markers."""
+    for name, generator in SECTIONS.items():
+        begin = f"<!-- BEGIN GENERATED: {name} -->"
+        if begin not in text:
+            raise ValueError(f"README.md lacks the {begin} marker")
+        head, rest = text.split(begin, 1)
+        if END not in rest:
+            raise ValueError(f"README.md lacks {END} after {begin}")
+        _, tail = rest.split(END, 1)
+        text = f"{head}{begin}\n{generator()}\n{END}{tail}"
+    return text
+
+
 def main(argv):
     check = "--check" in argv[1:]
     text = README.read_text(encoding="utf-8")
-    if BEGIN not in text or END not in text:
-        print(f"readme-tables: README.md lacks the {BEGIN} … {END} markers", file=sys.stderr)
-        return 1
     try:
-        generated = generate()
-    except FileNotFoundError as err:
-        print(f"readme-tables: missing results file: {err.filename}; run scripts/measure.sh on the Mac", file=sys.stderr)
+        updated = regenerate(text)
+    except ValueError as err:
+        print(f"readme-tables: {err}", file=sys.stderr)
         return 1
-    head, rest = text.split(BEGIN, 1)
-    _, tail = rest.split(END, 1)
-    updated = f"{head}{BEGIN}\n{generated}\n{END}{tail}"
+    except FileNotFoundError as err:
+        print(f"readme-tables: missing file: {err.filename}; run scripts/measure.sh on the Mac", file=sys.stderr)
+        return 1
     if check:
         if updated == text:
             print("readme-tables: up to date")

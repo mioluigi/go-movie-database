@@ -22,3 +22,22 @@
 | T16 | Acceptance on a fresh clone; owner checklist (D1 `.git` URL in Canvas) | Mac | AC-13; Luis submits |
 
 Stretch (only if T14 is done by 23:30): `.app` wrapper (Q8), `suggest` command (Q7).
+
+## Status (2026-12-05 19:50 ET)
+All tasks done; acceptance on a fresh clone on the Mac: 66 passed, 0 failed (`results/acceptance.txt`, commit 78d9da6).
+
+| Task | Done | Evidence |
+|---|---|---|
+| T01 | ✓ | 5c76a80 (skeleton), 512cc49 (`go.sum` on the Mac) |
+| T02 | ✓ | 7c75c54 |
+| T03 | ✓ | 03c4a6b |
+| T04 | ✓ | 36e083d |
+| T05–T09 | ✓ | cb82ff0 (one commit; see decisions log) |
+| T10 | ✓ | bb37e54 |
+| T11 | ✓ | 9673b9a |
+| T12 | ✓ | `docs/mutation-checks.md` (M1–M13 caught) |
+| T13 | ✓ | 5c7df6d, e729864; measured 7b484ca → re-measured 59dc0c6 |
+| T14 | ✓ | 10984d9, 35ddac6 |
+| T15 | ✓ | c1a1987 (R2 fixes), `docs/reviews/002-repository-review.md` |
+| T16 | ✓ | 2170284, 78d9da6 (fresh-clone acceptance); D1 (Canvas URL) is Luis's hand-in step |
+| Stretch: `.app`, `suggest` | not done | Q7, Q8: optional; README documents both as further development |

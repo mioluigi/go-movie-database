@@ -106,3 +106,5 @@ Source: `results/query_ms.tsv`, `results/process.tsv` (generated into the README
   run 2 and 3 queries respectively — consistent, not a contradiction.
 - Note: the `os` field of these results ends with a stray space (from `sw_vers`); `measure.sh` now trims it for
   future runs. These results were not re-measured for that.
+- **Re-measured after the R2 fixes** on commit c1a1987 (2026-12-05 19:44 ET, results in `results/`, README
+  regenerated): P2 and P3 still held; the prose of the README was re-checked against the new tables.

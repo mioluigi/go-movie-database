@@ -61,8 +61,9 @@ Common: global flags `--db PATH` (default `data/movies.duckdb`), `--collection P
   `N actors, R roles.` Unknown MOVIE_ID: exit 1, `no movie with id N`.
 - **FR-8** `movies collection add MOVIE_ID --location TEXT [--rating N]`.
   New entry: stored with the location, the rating if given (otherwise unrated) and the time added; prints
-  `Added "TITLE" (YEAR) at LOCATION`. Existing entry: location replaced; rating replaced only if `--rating`
-  is given (otherwise kept); prints `Updated "TITLE" …`. MOVIE_ID not in the IMDb database: exit 1,
+  `Added "TITLE" (YEAR) at LOCATION, rated N` (or `, unrated`). Existing entry: location replaced; rating
+  replaced only if `--rating` is given (otherwise kept); prints `Updated "TITLE" (YEAR) at LOCATION, …` ending
+  `rated N`, `rating kept at N` or `unrated`, so the rating in effect is always stated (R2-01). MOVIE_ID not in the IMDb database: exit 1,
   `no movie with id N; find ids with "movies search"`.
 - **FR-9** `movies collection list [--genre G]` — one line per entry: id, title, year, IMDb rank, location,
   personal rating (`—` if unrated), sorted by title. `--genre` keeps entries having that genre. Entries whose
@@ -70,7 +71,8 @@ Common: global flags `--db PATH` (default `data/movies.duckdb`), `--collection P
   their location. Ends with `N movies (U unrated, X not in the IMDb database).` Empty collection or missing
   collection file: `Your collection is empty; add a movie with "movies collection add"`, exit 0.
 - **FR-10** `movies collection compare` — for rated entries found in the IMDb database: title, personal
-  rating, IMDb rank, difference (personal − IMDb, one decimal), sorted by difference. Ends with
+  rating, IMDb rank, difference (personal − IMDb, one decimal, signed, never `-0.0`), sorted by difference
+  **largest first**, ties by title (R2-02). Ends with
   `Mean difference D over R rated movies; not compared: U unrated, X not in the IMDb database.`
   No rated entries: `No rated movies to compare; add a rating with "movies collection add ID --location … --rating N"`,
   exit 0, and no mean is printed.
@@ -135,6 +137,8 @@ written into the program.
 
 Rules:
 - Collection commands open this file read-write and `ATTACH` the IMDb file `(READ_ONLY)` as `imdb`.
+- With no `--collection` and no known home folder there is **no default** (a relative path could fall inside the
+  repository): collection commands fail with exit 1, `… pass --collection PATH`; `info` says so (R2-05).
 - **Write commands** (`add`) create the folder (permissions 0700) and the file on first use. **Read and
   remove commands** never create them: a missing file means an empty collection.
 - The movie id of a new entry must exist in the attached IMDb database (checked by the program: there is
@@ -155,19 +159,19 @@ Rules:
 | AC-7b | `collection add` on an existing entry: location replaced; rating kept when `--rating` absent, replaced when given | unit tests |
 | AC-7c | `collection list`: order, `—` for unrated, `--genre` filter, totals line, empty message; missing file not created | unit + binary tests |
 | AC-7d | Entries missing from the IMDb database are listed last, counted, excluded from compare, never deleted | unit test with two IMDb files |
-| AC-7e | `collection compare`: differences and mean over rated entries only; "no rated movies" message prints no mean; `remove` of an absent entry → exit 1 | unit + binary tests |
+| AC-7e | `collection compare`: differences (largest first, ties by title; no `-0.0`) and mean over rated entries only; "no rated movies" message prints no mean; `remove` of an absent entry → exit 1 | unit + binary tests |
 | AC-8 | Every invalid input in §8.1 → exit 2 and its message, with no file opened; tested on the built binary | `scripts/acceptance.sh` |
 | AC-9 | Missing IMDb database → exit 1 with the build command; non-movie DuckDB file → exit 1 naming the missing table | binary tests |
 | AC-10 | Every read command leaves the IMDb file byte-identical (SHA-256 before = after) | acceptance |
 | AC-11 | `moviedb` does not import `flag` and calls neither `fmt.Print*` nor `os.Exit` (amended 2026-12-05: it needs `os` to check and create files) | acceptance (`go list`/grep) |
-| AC-12 | `scripts/measure.sh` writes `results/*.tsv` with the NFR-5 metrics and environment header, refusing a dirty or stale clone; NFR-8 holds for every command | measure run on the Mac |
+| AC-12 | `scripts/measure.sh` writes `results/*.tsv` with the NFR-5 metrics and environment header, refusing a dirty or stale clone; NFR-8 holds for every command; no measured code changed since the commit the results name (R2-03) | measure run on the Mac; acceptance (`git diff` from the measured commit) |
 | AC-13 | `scripts/acceptance.sh` passes on a fresh clone on the Mac | Phase 10 |
 | AC-14 | Mutation checks recorded in `docs/mutation-checks.md`: for each critical behaviour — genreless count line, exact-first search order, literal `%`/`_` matching, rating kept on update, orphan entries kept, exit-code mapping, loader hash/count refusal, read-only open — a deliberate code change makes at least one test fail for a behavioural reason (not a compile error). Pass = all listed mutations caught. | Phase 5 |
 | AC-15 | Loader and `check-inputs.sh` refuse a CSV whose bytes differ from the manifest (one changed byte), a stray file, and a missing file; both pass on the real data | script tests (pass and fail cases, Art. 6/Principle 6) |
 | AC-16 | Python and Go dependency versions equal NFR-6 (`requirements.txt`, `go.mod`; `movies info` prints v2.0.1) | acceptance |
 | AC-17 | Art. 2: regenerating the README tables from `results/` produces no diff | acceptance (`readme-tables.sh --check`) |
 | AC-18 | Art. 8: no `*.duckdb` file and nothing under a collection folder is tracked by Git | acceptance (`git ls-files`) |
-| AC-19 | Art. 11/D3: README has a `## GenAI Tools` section naming Claude (Pro) and Gemini (Ultra) and linking `docs/ai-dialogs/INDEX.md`, which exists | acceptance |
+| AC-19 | Art. 11/D3: README has a `## GenAI Tools` section naming Claude (Pro) and Gemini (Ultra) and linking `docs/ai-dialogs/INDEX.md`, which exists; every relative link in README and the index resolves (R2-07) | acceptance |
 
 D1 (the `.git` URL in Canvas) is an owner step on the Phase 10 checklist, not an automated check.
 
@@ -186,6 +190,7 @@ D1 (the `.git` URL in Canvas) is an owner step on the Phase 10 checklist, not an
 | --location | 1–100 characters after trimming, no control characters | `location must be 1–100 printable characters` |
 | --genre | non-empty, ≤ 30 characters | `genre must be 1–30 characters` (exit 2); a well-formed but unknown genre is a run-time finding: exit 1, `unknown genre "X"; known genres: …` (list read from the database) |
 | missing/extra arguments | — | `COMMAND needs …; run "movies COMMAND -h"` |
+| --db, --collection paths | non-empty, without `?` (DuckDB reads what follows `?` as options; R2-06) | `--db path must not contain "?" …` |
 
 Data limits (README *Limits*): years 2000–2004 only, 2004 partial; IMDb ranks as in the archive copy
 (last modified 2022-08-20); role text truncated at 29 characters in the source; titles keep IMDb's quotes

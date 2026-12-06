@@ -114,6 +114,7 @@ func (c *Collection) Close() error { return c.conn.Close() }
 type AddResult struct {
 	Movie   Movie
 	Updated bool // true when the movie was already in the collection
+	Rating  int  // the entry's rating after the change; 0 = unrated
 }
 
 // Add puts a movie in the collection, or updates its location; rating 0 means "not given": a new entry
@@ -143,7 +144,10 @@ func (c *Collection) Add(ctx context.Context, movieID int64, location string, ra
 	if err != nil {
 		return AddResult{}, fmt.Errorf("cannot write %s: %w", c.path, err)
 	}
-	return AddResult{Movie: movie, Updated: exists}, nil
+	var stored sql.NullInt64
+	err = c.conn.QueryRowContext(ctx,
+		"SELECT personal_rating FROM collection WHERE movie_id = ?", movieID).Scan(&stored)
+	return AddResult{Movie: movie, Updated: exists, Rating: int(stored.Int64)}, err
 }
 
 // Entry is one collection entry; Rating 0 means unrated. For entries missing from the IMDb database,

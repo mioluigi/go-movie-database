@@ -18,6 +18,9 @@ import (
 	"github.com/mioluigi/go-movie-database/moviedb"
 )
 
+// errNoCollectionPath: no --collection and no home folder to put the default in (R2-05).
+var errNoCollectionPath = errors.New("your home folder is unknown, so there is no default collection; pass --collection PATH")
+
 // buildHint tells the user how to create a missing IMDb database.
 const buildHint = ".venv/bin/python loader/load_movies.py"
 
@@ -106,6 +109,9 @@ func runCatalogQuery(ctx context.Context, cmd cli.Command, w io.Writer, logger *
 
 // runCollection handles the collection subcommands.
 func runCollection(ctx context.Context, cmd cli.Command, w io.Writer, logger *slog.Logger) error {
+	if cmd.CollectionPath == "" {
+		return errNoCollectionPath
+	}
 	mode := moviedb.MustExist
 	if cmd.Name == cli.CmdCollectionAdd {
 		mode = moviedb.CreateIfMissing

@@ -51,14 +51,14 @@ bin/movies info
 | `movies top-genres [--min-movies N] [--limit N]` | Genres ordered by mean IMDb rank (a JOIN of `movies` and `genres`), with how many movies each has; always states how many movies have no genre and were not counted |
 | `movies search TEXT [--year YYYY] [--limit N]` | Titles containing TEXT, case-insensitive; exact title matches first, then highest rank; says when the list is cut short |
 | `movies cast MOVIE_ID` | A movie's year, rank and genres, and its actors with their roles (`—` where the data has no role) |
-| `movies collection add MOVIE_ID --location TEXT [--rating 1-10]` | Adds a movie you own and where it is, or updates it (the rating is kept unless you give a new one) |
+| `movies collection add MOVIE_ID --location TEXT [--rating 1-10]` | Adds a movie you own and where it is, or updates it; the rating is kept unless you give a new one, and the reply always states the rating in effect |
 | `movies collection list [--genre G]` | Your collection with IMDb rank, location and your rating |
 | `movies collection compare` | Your ratings against IMDb's ranks, movie by movie, with the mean difference |
 | `movies collection remove MOVIE_ID` | Removes a movie from your collection |
 | `movies help [COMMAND]`, `movies COMMAND -h` | Usage |
 
 Global flags: `--db PATH` (default `data/movies.duckdb`), `--collection PATH` (default
-`~/.go-movie-database/collection.duckdb`), `--verbose` (timing logs on stderr, `log/slog`).
+`~/.go-movie-database/collection.duckdb`; there is no default if the home folder is unknown), `--verbose` (timing logs on stderr, `log/slog`).
 
 **Input is checked before anything is opened.** A wrong command, flag or value is refused with a plain
 message and exit code **2** (for example `year must be between 2000 and 2004 (the data covers only those
@@ -347,7 +347,8 @@ bash scripts/test-scripts.sh        # the guard scripts are tested too: each on 
 | Titles keep IMDb's quotes and "Title, The" order | Search by a word in the title rather than the full title |
 | Some movies have no genre | They are in no genre average; `top-genres` states how many |
 | One program at a time can write the collection | A second one gets "the collection is in use by another program" (exit 1) |
-| Paths given to `--db` should not contain `?` | The program passes the path to DuckDB with options after a `?` (by design; not tested) |
+| Paths containing `?` are refused (exit 2) | DuckDB reads anything after `?` in a path as connection options |
+| With no home folder (`HOME` unset) there is no default collection | Collection commands ask for `--collection PATH` (exit 1) rather than writing into the current folder |
 | Windows build documented, not tested | See [Building an executable](#building-an-executable) |
 
 ## GenAI Tools

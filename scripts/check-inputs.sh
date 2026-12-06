@@ -40,7 +40,7 @@ while IFS=$'\t' read -r file bytes sha rows header captured; do
   actual_header=$(head -n 1 "$path" | tr -d '\r')
   if [ "$actual_header" != "$header" ]; then complain "$file header is \"$actual_header\", expected \"$header\""; fi
 
-  actual_rows=$(( $(wc -l < "$path" | tr -d ' ') - 1 ))
+  actual_rows=$(( $(awk 'END { print NR }' "$path") - 1 ))  # counts a last line without newline (R2-04)
   if [ "$actual_rows" != "$rows" ]; then complain "$file has $actual_rows rows, manifest says $rows"; fi
 
   if ! iconv -f UTF-8 -t UTF-8 "$path" >/dev/null 2>&1; then complain "$file is not valid UTF-8 text"; fi

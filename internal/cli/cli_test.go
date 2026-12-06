@@ -111,6 +111,8 @@ func TestParseRejects(t *testing.T) {
 		{"empty db path", []string{"--db", "", "info"}, "--db needs a file path"},
 		{"empty collection path", []string{"info", "--collection", ""}, "--collection needs a file path"},
 		{"help for unknown topic", []string{"help", "fly"}, `unknown command "fly"; run "movies help"`},
+		{"question mark in db path", []string{"--db", "a?b.duckdb", "info"}, `--db path must not contain "?"`},
+		{"question mark in collection path", []string{"info", "--collection", "c?.duckdb"}, `--collection path must not contain "?"`},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -126,6 +128,22 @@ func TestParseRejects(t *testing.T) {
 				t.Errorf("ExitCode = %d, want %d", code, ExitUsage)
 			}
 		})
+	}
+}
+
+// TestUnknownHomeHasNoDefaultCollection: without a home folder there is no default collection path, rather
+// than a relative one that could land inside the repository (R2-05).
+func TestUnknownHomeHasNoDefaultCollection(t *testing.T) {
+	got, err := Parse([]string{"collection", "list"}, "")
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	if got.CollectionPath != "" {
+		t.Errorf("CollectionPath = %q, want \"\" when the home folder is unknown", got.CollectionPath)
+	}
+	got, err = Parse([]string{"collection", "list", "--collection", "/x/c.duckdb"}, "")
+	if err != nil || got.CollectionPath != "/x/c.duckdb" {
+		t.Errorf("explicit --collection without home = %+v, %v", got, err)
 	}
 }
 

@@ -92,8 +92,8 @@ func TestCollectionAddUpdatesLocationAndKeepsRating(t *testing.T) {
 	mustAdd(t, c, 1, "Shelf A", 7)
 
 	updated := mustAdd(t, c, 1, "Shelf B", 0)
-	if !updated.Updated {
-		t.Error("second Add should report an update")
+	if !updated.Updated || updated.Rating != 7 {
+		t.Errorf("second Add = %+v, want an update reporting the kept rating 7", updated)
 	}
 	assertOneEntry(t, c, "Shelf B", 7)
 

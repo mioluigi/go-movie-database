@@ -52,6 +52,15 @@ open(p, "wb").write(bytes(b))
 PY
 expect "one changed byte fails" 1 "SHA-256" "$d"
 
+d="$(fresh_copy no-final-newline)"
+# A CSV whose last line has no newline: the row count must still be right (R2-04).
+f="$d/aan520_w5a_genres2000After.csv"
+python3 -c "import sys; p=sys.argv[1]; b=open(p,'rb').read(); open(p,'wb').write(b.rstrip(b'\n'))" "$f"
+size=$(wc -c < "$f" | tr -d ' '); hash=$(sha256_of "$f")
+awk -F'\t' -v OFS='\t' -v s="$size" -v h="$hash" \
+  '$1=="aan520_w5a_genres2000After.csv"{$2=s;$3=h}1' "$d/MANIFEST.tsv" > "$d/m" && mv "$d/m" "$d/MANIFEST.tsv"
+expect "file without final newline passes" 0 "inputs ok" "$d"
+
 d="$(fresh_copy stray)"; echo "x" > "$d/notes.txt"
 expect "stray file fails" 1 "unexpected file" "$d"
 

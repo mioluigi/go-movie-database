@@ -55,7 +55,7 @@ type Command struct {
 	Name           string
 	HelpTopic      string // for CmdHelp: the command to explain, or "" for the overview
 	DBPath         string
-	CollectionPath string
+	CollectionPath string // "" when no --collection was given and the home folder is unknown
 	Verbose        bool
 	MovieID        int64
 	Text           string // search text, trimmed
@@ -230,16 +230,19 @@ func parseHelp(rest []string) (Command, error) {
 
 // rawFlags holds flag values as typed, validated afterwards so every message is ours (spec §8.1).
 type rawFlags struct {
-	db, collection                 string
-	verbose                        bool
-	year, limit, minMovies, rating string
-	location, genre                string
-	locationSet, genreSet          bool
+	db, collection                       string
+	verbose                              bool
+	year, limit, minMovies, rating       string
+	location, genre                      string
+	locationSet, genreSet, collectionSet bool
 }
 
 func parseCommand(name string, args []string, home string) (Command, error) {
 	spec := commands[name]
-	raw := rawFlags{db: defaultDBPath, collection: filepath.Join(home, ".go-movie-database", "collection.duckdb")}
+	raw := rawFlags{db: defaultDBPath}
+	if home != "" { // without a home folder there is no default: a relative path could land in the repository
+		raw.collection = filepath.Join(home, ".go-movie-database", "collection.duckdb")
+	}
 
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
@@ -276,6 +279,8 @@ func parseCommand(name string, args []string, home string) (Command, error) {
 			raw.locationSet = true
 		case "genre":
 			raw.genreSet = true
+		case "collection":
+			raw.collectionSet = true
 		}
 	})
 
@@ -283,8 +288,15 @@ func parseCommand(name string, args []string, home string) (Command, error) {
 	if strings.TrimSpace(cmd.DBPath) == "" {
 		return Command{}, usageErrorf("--db needs a file path")
 	}
-	if strings.TrimSpace(cmd.CollectionPath) == "" {
+	if raw.collectionSet && strings.TrimSpace(cmd.CollectionPath) == "" {
 		return Command{}, usageErrorf("--collection needs a file path")
+	}
+	// DuckDB reads anything after "?" in a path as connection options (R2-06).
+	if strings.Contains(cmd.DBPath, "?") {
+		return Command{}, usageErrorf(`--db path must not contain "?" (DuckDB reads what follows as options)`)
+	}
+	if strings.Contains(cmd.CollectionPath, "?") {
+		return Command{}, usageErrorf(`--collection path must not contain "?" (DuckDB reads what follows as options)`)
 	}
 	if err := checkPositional(name, spec.positional, positional); err != nil {
 		return Command{}, err

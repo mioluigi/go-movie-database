@@ -2,6 +2,7 @@
 
 | Date | Decision | Reason | Documents updated |
 |---|---|---|---|
+| 2026-12-05 | R2 triage: 5 findings accepted, 2 adjusted (`docs/reviews/002-repository-review.md`). Code: rating always stated on `collection add`; no `-0.0`; no default collection without a home folder; `?` refused in paths; CSV row count independent of a final newline. Acceptance: results must match the measured code; links must resolve. | Each testable claim reproduced first. | spec FR-8, FR-10, §6.2, §8.1, AC-7e, AC-12, AC-19; README; INDEX |
 | 2026-12-05 | NFR-5 peak memory read with Python's `os.wait4` (scripts/measure_process.py) instead of `/usr/bin/time -l`. | Same kernel counter; one portable harness for every command (the builder's workspace has no `/usr/bin/time`, so the harness could not be tried there otherwise). | spec NFR-5 |
 | 2026-12-05 | AC-11 amended: `moviedb` may import `os` (file checks, collection folder), but not `flag`, `fmt.Print*` or `os.Exit`. | The v1/v2 wording ("neither flag nor os") was stricter than FR-R1's intent (no flag parsing, no printing, no exit). Found writing T11. | spec AC-11 |
 | 2026-12-05 | T05–T09 (`moviedb`) committed together rather than one commit per task. | They share test helpers and the schema check; written and tested as one unit in deadline mode. Tests were written first for all five. | tasks.md (unchanged) |

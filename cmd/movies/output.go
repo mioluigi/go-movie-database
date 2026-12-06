@@ -77,6 +77,9 @@ func runInfo(ctx context.Context, cmd cli.Command, w io.Writer, logger *slog.Log
 
 // collectionSize describes the collection without creating it.
 func collectionSize(ctx context.Context, cmd cli.Command) string {
+	if cmd.CollectionPath == "" {
+		return "none: home folder unknown; use --collection PATH"
+	}
 	collection, err := moviedb.OpenCollection(cmd.CollectionPath, cmd.DBPath, moviedb.MustExist)
 	switch {
 	case errors.Is(err, moviedb.ErrCollectionMissing):
@@ -187,11 +190,16 @@ func printAdded(w io.Writer, result moviedb.AddResult, cmd cli.Command) {
 	if result.Updated {
 		verb = "Updated"
 	}
-	rated := ""
-	if cmd.Rating != 0 {
-		rated = fmt.Sprintf(", rated %d", cmd.Rating)
+	// Always state the rating in effect, so an update that keeps it is not mistaken for one that clears it.
+	rating := "unrated"
+	switch {
+	case result.Rating == 0:
+	case result.Updated && cmd.Rating == 0:
+		rating = fmt.Sprintf("rating kept at %d", result.Rating)
+	default:
+		rating = fmt.Sprintf("rated %d", result.Rating)
 	}
-	fmt.Fprintf(w, "%s %q (%d) at %s%s\n", verb, result.Movie.Title, result.Movie.Year, cmd.Location, rated)
+	fmt.Fprintf(w, "%s %q (%d) at %s, %s\n", verb, result.Movie.Title, result.Movie.Year, cmd.Location, rating)
 }
 
 func printCollection(w io.Writer, list moviedb.CollectionList, genre string) {
@@ -232,11 +240,20 @@ func printComparison(w io.Writer, cmp moviedb.Comparison) {
 	t := newTable(w)
 	fmt.Fprintln(t, "  Title\tMine\tIMDb\tDifference")
 	for _, r := range cmp.Rows {
-		fmt.Fprintf(t, "  %s\t%d\t%.1f\t%+.1f\n", shorten(r.Movie.Title), r.Rating, r.Movie.Rank, r.Difference)
+		fmt.Fprintf(t, "  %s\t%d\t%.1f\t%s\n", shorten(r.Movie.Title), r.Rating, r.Movie.Rank, signedOneDecimal(r.Difference))
 	}
 	t.Flush()
-	fmt.Fprintf(w, "Mean difference %+.1f over %d rated movies; not compared: %d unrated, %d not in the IMDb database.\n",
-		cmp.MeanDifference, len(cmp.Rows), cmp.Unrated, cmp.Missing)
+	fmt.Fprintf(w, "Mean difference %s over %d rated movies; not compared: %d unrated, %d not in the IMDb database.\n",
+		signedOneDecimal(cmp.MeanDifference), len(cmp.Rows), cmp.Unrated, cmp.Missing)
+}
+
+// signedOneDecimal formats with a sign and one decimal, never "-0.0" (Go prints -0.02 as "-0.0"; R2-02).
+func signedOneDecimal(v float64) string {
+	text := fmt.Sprintf("%+.1f", v)
+	if text == "-0.0" {
+		return "+0.0"
+	}
+	return text
 }
 
 func printRemoved(w io.Writer, removed moviedb.RemovedEntry) {

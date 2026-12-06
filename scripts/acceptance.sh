@@ -74,6 +74,7 @@ check_cmd "min-movies out of range" 2 "min-movies must be between 1 and 10000" b
 check_cmd "rating out of range" 2 "rating must be a whole number from 1 to 10" bad collection add 31 --location A --rating 11
 check_cmd "location with control character" 2 "location must be 1–100 printable characters" bad collection add 31 --location "$(printf 'a\tb')"
 check_cmd "location required" 2 "collection add needs --location" bad collection add 31
+check_cmd "question mark in --db path (R2-06)" 2 '--db path must not contain "?"' "$M" --db "a?b.duckdb" info
 check_cmd "genre too long" 2 "genre must be 1–30 characters" bad collection list --genre "$(printf 'g%.0s' $(seq 1 31))"
 check_cmd "help exits 0" 0 "Commands:" "$M" help
 
@@ -91,7 +92,7 @@ check_cmd "list before any add: empty message" 0 "Your collection is empty" mv_ 
 if [ -e "$work/collection" ]; then fail "reading did not create the collection folder (AC-7c)"; else pass "reading did not create the collection folder (AC-7c)"; fi
 check_cmd "add rated" 0 'Added "Torrente 2: Misin en Marbella" (2001) at Shelf A, rated 8' mv_ collection add 336265 --location "Shelf A" --rating 8
 check_cmd "add unrated" 0 'Added "$pent" (2000) at Plex' mv_ collection add 31 --location Plex
-check_cmd "update keeps the rating" 0 'Updated "Torrente 2: Misin en Marbella" (2001) at Shelf B' mv_ collection add 336265 --location "Shelf B"
+check_cmd "update keeps the rating and says so (R2-01)" 0 'Updated "Torrente 2: Misin en Marbella" (2001) at Shelf B, rating kept at 8' mv_ collection add 336265 --location "Shelf B"
 check_cmd "list totals" 0 "2 movies (1 unrated, 0 not in the IMDb database)." mv_ collection list
 check_cmd "list shows kept rating" 0 "Shelf B   8" mv_ collection list
 check_cmd "compare over rated only" 0 "Mean difference +2.1 over 1 rated movies; not compared: 1 unrated" mv_ collection compare
@@ -100,6 +101,11 @@ check_cmd "remove" 0 'Removed "$pent"' mv_ collection remove 31
 check_cmd "remove absent → exit 1" 1 "movie 31 is not in your collection" mv_ collection remove 31
 folder_mode=$(ls -ld "$work/collection" | cut -c1-10)
 if [ "$folder_mode" = "drwx------" ]; then pass "collection folder is private (0700)"; else fail "collection folder is private (0700)" "$folder_mode"; fi
+
+echo "== No home folder and no --collection (R2-05)"
+check_cmd "collection command without a default path → exit 1" 1 "pass --collection PATH" \
+  env HOME= "$M" --db "$DB" collection add 31 --location A
+if [ -e .go-movie-database ]; then fail "nothing created in the working folder (R2-05)"; else pass "nothing created in the working folder (R2-05)"; fi
 
 echo "== Collection in use by another program (§8.2)"
 "$PY" -c "import duckdb,sys,time; c=duckdb.connect(sys.argv[1]); print('held', flush=True); time.sleep(4)" "$COLL" > "$work/holder.txt" &
@@ -125,9 +131,25 @@ if grep -nE 'fmt\.Print|os\.Exit' moviedb/*.go | grep -v '_test.go' >/dev/null; 
 if git ls-files | grep -E '\.duckdb(\.wal)?$|(^|/)\.go-movie-database/' >/dev/null; then
   fail "no database or collection file tracked by Git (AC-18, Art. 8)"; else pass "no database or collection file tracked by Git (AC-18, Art. 8)"; fi
 check_cmd "measurement results present (AC-12)" 0 "commit" cat results/query_ms.tsv
+measured=$(awk -F'\t' '$1=="# commit"{print $2; exit}' results/query_ms.tsv)
+measured_code="moviedb cmd internal loader bench go.mod go.sum requirements.txt scripts/measure.sh scripts/measure_process.py scripts/bench_python.py"
+# shellcheck disable=SC2086  # word splitting of the path list is intended
+if [ -n "$measured" ] && git cat-file -e "$measured^{commit}" 2>/dev/null && git diff --quiet "$measured" HEAD -- $measured_code; then
+  pass "results describe the current code: nothing measured changed since $measured (R2-03)"
+else
+  fail "results describe the current code (R2-03)" "re-run scripts/measure.sh on the Mac (measured: ${measured:-none})"
+fi
 check_cmd "README tables regenerate with no diff (AC-17, Art. 2)" 0 "up to date" bash scripts/readme-tables.sh --check
 check_cmd "README has the GenAI Tools section (AC-19, D3)" 0 "## GenAI Tools" cat README.md
 check_cmd "README names the tools and plans (AC-19)" 0 "Claude Pro" cat README.md
 check_true "conversation index exists (AC-19)" test -f docs/ai-dialogs/INDEX.md
+broken=""
+for doc in README.md docs/ai-dialogs/INDEX.md; do
+  base=$(dirname "$doc")
+  for link in $(grep -oE '\]\([^)#]+' "$doc" | sed 's/^](//' | grep -vE '^(https?|mailto):'); do
+    [ -e "$base/$link" ] || broken="$broken $doc→$link"
+  done
+done
+if [ -z "$broken" ]; then pass "every relative link in README and the index resolves (R2-07)"; else fail "every relative link resolves (R2-07)" "$broken"; fi
 
 summary "acceptance"

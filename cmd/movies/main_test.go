@@ -129,9 +129,11 @@ func TestCollectionFlow(t *testing.T) {
 	code, stdout, _ = f.movies("collection", "add", "1", "--location", "Shelf A", "--rating", "9")
 	expect(t, "add", code, 0, stdout, `Added "Alpha" (2000) at Shelf A, rated 9`)
 	code, stdout, _ = f.movies("collection", "add", "2", "--location", "Plex")
-	expect(t, "add unrated", code, 0, stdout, `Added "Beta" (2001) at Plex`)
+	expect(t, "add unrated", code, 0, stdout, `Added "Beta" (2001) at Plex, unrated`)
 	code, stdout, _ = f.movies("collection", "add", "2", "--location", "Disk")
-	expect(t, "update", code, 0, stdout, `Updated "Beta" (2001) at Disk`)
+	expect(t, "update unrated", code, 0, stdout, `Updated "Beta" (2001) at Disk, unrated`)
+	code, stdout, _ = f.movies("collection", "add", "1", "--location", "Shelf B")
+	expect(t, "update keeps rating", code, 0, stdout, `Updated "Alpha" (2000) at Shelf B, rating kept at 9`)
 
 	code, stdout, _ = f.movies("collection", "list")
 	expect(t, "list totals", code, 0, stdout, "2 movies (1 unrated, 0 not in the IMDb database).")
@@ -149,6 +151,24 @@ func TestCollectionFlow(t *testing.T) {
 
 	code, stdout, _ = f.movies("info")
 	expect(t, "info collection size", code, 0, stdout, "(1 movies)")
+}
+
+func TestSignedOneDecimalNeverNegativeZero(t *testing.T) {
+	for value, want := range map[float64]string{-0.02: "+0.0", 0.04: "+0.0", -0.06: "-0.1", 2.1: "+2.1", -2: "-2.0"} {
+		if got := signedOneDecimal(value); got != want {
+			t.Errorf("signedOneDecimal(%v) = %q, want %q", value, got, want)
+		}
+	}
+}
+
+func TestUnknownHomeNeedsCollectionFlag(t *testing.T) {
+	f := newFixture(t)
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"--db", f.db, "collection", "add", "1", "--location", "A"}, "", &stdout, &stderr)
+	expect(t, "no home, no --collection", code, 1, stderr.String(), "pass --collection PATH")
+	stdout.Reset()
+	code = run([]string{"--db", f.db, "info"}, "", &stdout, &stderr)
+	expect(t, "info without home", code, 0, stdout.String(), "home folder unknown")
 }
 
 func TestVerboseLogsTiming(t *testing.T) {

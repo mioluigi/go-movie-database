@@ -1,0 +1,10 @@
+# commit	10984d9
+# measured	2026-12-05 19:09 EST
+# os	macOS 27.2.1 
+# cpu	Apple M1 Max (10 cores)
+# go	go1.27.2
+# python	Python 3.12.7, Polars 2.2.0, DuckDB 2.0.1
+run	load_s
+1	1.16
+2	0.87
+3	0.85

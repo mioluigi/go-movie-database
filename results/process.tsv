@@ -1,0 +1,13 @@
+# commit	10984d9
+# measured	2026-12-05 19:09 EST
+# os	macOS 27.2.1 
+# cpu	Apple M1 Max (10 cores)
+# go	go1.27.2
+# python	Python 3.12.7, Polars 2.2.0, DuckDB 2.0.1
+command	runs	median_ms	min_ms	max_ms	peak_rss_mb	exit
+info	10	51.3	48.9	118.8	41.2	0
+top-genres	10	41.0	38.2	48.1	47.9	0
+search matrix	10	39.0	34.0	44.8	38.7	0
+cast 336265	10	45.3	43.1	50.6	54.2	0
+collection list	10	38.0	35.8	43.4	42.7	0
+collection compare	10	37.5	35.9	38.8	42.5	0

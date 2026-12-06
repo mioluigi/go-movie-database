@@ -1,0 +1,22 @@
+Genres by mean IMDb rank (movies 2000–2004)
+  #   Genre        Movies  Mean rank
+  1   Documentary  1047    6.98
+  2   Short        2055    6.84
+  3   War          154     6.64
+  4   Animation    416     6.55
+  5   Music        112     6.42
+  6   Drama        4498    6.27
+  7   Romance      1230    6.12
+  8   Mystery      300     6.05
+  9   Comedy       3262    6.03
+  10  Musical      200     5.97
+  11  Fantasy      404     5.91
+  12  Family       461     5.89
+  13  Crime        670     5.88
+  14  Western      50      5.78
+  15  Sci-Fi       363     5.74
+  16  Adventure    444     5.64
+  17  Thriller     1274    5.63
+  18  Action       987     5.62
+  19  Horror       621     5.25
+Not counted: 1279 movies have no genre.

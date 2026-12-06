@@ -1,0 +1,9 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/mioluigi/go-movie-database/moviedb
+cpu: Apple M1 Max
+BenchmarkTopGenres-10    	     459	   2470932 ns/op	    6989 B/op	     201 allocs/op
+BenchmarkSearch-10       	     829	   1404077 ns/op	    3789 B/op	     106 allocs/op
+BenchmarkCast-10         	     202	   5828649 ns/op	   41779 B/op	     946 allocs/op
+PASS
+ok  	github.com/mioluigi/go-movie-database/moviedb	4.470s

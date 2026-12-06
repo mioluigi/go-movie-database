@@ -1,6 +1,6 @@
 # Close-out — draft lessons and process changes (Week 10), for Luis to confirm
 
-Status: **draft, 2026-12-05**. After confirmation these go into the Project's `SFEDD/lessons-learned.md`
+Status: **draft, 2026-12-05**. Combined with the Week 8 and Week 9 backfill in the Project document `SFEDD/lessons-draft-W8-W10.md`. After confirmation these go into the Project's `SFEDD/lessons-learned.md`
 (newest week first), together with the Week 8 and Week 9 backfill.
 
 Week 10 — *Building a Personal Movie Database* · Repository `github.com/mioluigi/go-movie-database` ·
@@ -17,7 +17,7 @@ reviewed between 17:18 and 19:50 ET on 2026-12-05.
 | L-W10-06 | Process | AC-11 said `moviedb` must not import `os`; the intent was "no flags, no printing, no exit". Found writing T11; the spec was amended first. (Decisions log.) | Write the property, not a proxy for it. | none (L-W6-13 again) |
 | L-W10-07 | AI review | Both Gemini exports (R1, R2 PDFs) lost the receipt list and the verdict, although the R2 prompt asked to keep them. (Reviews 001 and 002.) | Ask for the receipt list as its own first answer and check it before sending the review request; prefer plain-text export. | proposed §5.4 |
 | L-W10-08 | AI review | R2 found four real defects, each reproduced before fixing (`-0.0`, unset `HOME`, `?` in a path, CSV without a final newline), and made two inaccurate statements (P2 bounds, search order). (Review 002.) | The second review pays for itself; test every claim — both kinds were there. | none (L-W5-01 again) |
-| L-W10-09 | Process | Results were tied to a commit, but nothing proved they described the current code; acceptance now fails if measured paths changed since the measured commit. (R2-03; `scripts/acceptance.sh`.) | A results file must prove it describes the code being submitted: `git diff --quiet MEASURED HEAD -- <measured paths>`. | proposed §5.3 |
+| L-W10-09 | Process | Results were tied to a commit, but nothing proved they described the current code; acceptance now fails if measured paths changed since the measured commit. (R2-03; `scripts/acceptance.sh`.) | A results file must prove it describes the code being submitted: `git diff --quiet MEASURED HEAD -- <measured paths>`. Week 8 already had this check; it was not carried forward because Week 8's lessons and assets were never confirmed. | proposed §5.3; close-out confirmation |
 | L-W10-10 | Process | README numbers beyond the measurement tables — data counts and the JOIN answer — were also generated (manifest; saved program output). (`scripts/readme_tables.py`.) | Generate every figure the README quotes, including counts and example output. | none (Principle 4; L-W6-08 extended) |
 | L-W10-11 | Hand-off | The owner once pasted the command instead of its output; checking GitHub showed nothing had been pushed. | The repository is the source of truth for hand-off status; check it before guessing. | none |
 

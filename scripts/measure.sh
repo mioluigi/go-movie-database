@@ -19,7 +19,7 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   echo "measure: uncommitted changes; commit or discard them first (results must name a real commit)." >&2; exit 1
 fi
 git fetch --quiet origin main
-if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+if [ "$(git rev-parse HEAD)" != "$(git rev-parse FETCH_HEAD)" ]; then
   echo "measure: this copy differs from origin/main; run: git pull --ff-only" >&2; exit 1
 fi
 bash scripts/check-inputs.sh >/dev/null

@@ -26,6 +26,7 @@ bash scripts/check-inputs.sh >/dev/null
 
 commit=$(git rev-parse --short HEAD)
 os_name=$( (sw_vers -productName 2>/dev/null && sw_vers -productVersion 2>/dev/null) | tr '\n' ' ' || true)
+os_name=$(echo "$os_name" | sed 's/ *$//')
 [ -n "$os_name" ] || os_name=$(uname -sr)
 cpu=$(sysctl -n machdep.cpu.brand_string 2>/dev/null || grep -m1 'model name' /proc/cpuinfo 2>/dev/null | cut -d: -f2 || echo unknown)
 cores=$(sysctl -n hw.ncpu 2>/dev/null || nproc)

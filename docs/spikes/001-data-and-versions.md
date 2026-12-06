@@ -95,3 +95,14 @@ The movies file is pure ASCII (finding 8) because non-ASCII letters were **remov
 "Torrente 2: Misin en Marbella" (Misión), "Cinquantenaire du deuxime sexe" (deuxième). Actors keep their
 accents (José). Consequence: searching "misión" finds nothing, "misin" does. Documented in README *Limits*;
 not repaired (we load the source unchanged, constitution Art. 3).
+
+## Addendum F — Predictions P2 and P3 checked on the Mac (results of commit 10984d9, 2026-12-05 19:09 ET)
+Source: `results/query_ms.tsv`, `results/process.tsv` (generated into the README; figures not retyped here).
+- **P2** (Python and Go query times within ×2; assumed result sets under 1,000 rows): **held** — see the
+  README headline for the measured range. Both clients call the same DuckDB engine; client conversion is minor
+  for small results, as assumed.
+- **P3** (`movies` commands under 200 ms at the median; assumed opening the file is cheap): **held**.
+- Cross-check (L-W5-02): `moviedb` benchmark times exceed the single-query times for TopGenres and Cast, which
+  run 2 and 3 queries respectively — consistent, not a contradiction.
+- Note: the `os` field of these results ends with a stray space (from `sw_vers`); `measure.sh` now trims it for
+  future runs. These results were not re-measured for that.

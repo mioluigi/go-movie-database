@@ -92,6 +92,12 @@ their size and SHA-256 in `data/MANIFEST.tsv`, profiled row by row before any co
 (`scripts/check-inputs.sh`) passed.
 
 <!-- BEGIN GENERATED: data -->
+| Table | Rows | Source file | Bytes | SHA-256 (first 12) |
+|---|---:|---|---:|---|
+| movies | 11,502 | `aan520_w5a_movies2000After.csv` | 375,763 | `565a45116141` |
+| genres | 18,548 | `aan520_w5a_genres2000After.csv` | 258,874 | `c93e17bf2d26` |
+| actors | 130,002 | `aan520_w5a_actors2000After.csv` | 3,133,379 | `32da98d1062a` |
+| roles | 203,027 | `aan520_w5a_roles2000After.csv` | 4,984,738 | `cb29236683c2` |
 <!-- END GENERATED -->
 
 **2. The relational schema.** Profiling decided the keys. Ids are unique and every genre and role points to
@@ -126,6 +132,31 @@ reports the version in use.
 assignment asks for — *what types of movies (by genre) receive the highest ranks?* — is `movies top-genres`:
 
 <!-- BEGIN GENERATED: answers -->
+```text
+$ movies top-genres
+Genres by mean IMDb rank (movies 2000–2004)
+  #   Genre        Movies  Mean rank
+  1   Documentary  1047    6.98
+  2   Short        2055    6.84
+  3   War          154     6.64
+  4   Animation    416     6.55
+  5   Music        112     6.42
+  6   Drama        4498    6.27
+  7   Romance      1230    6.12
+  8   Mystery      300     6.05
+  9   Comedy       3262    6.03
+  10  Musical      200     5.97
+  11  Fantasy      404     5.91
+  12  Family       461     5.89
+  13  Crime        670     5.88
+  14  Western      50      5.78
+  15  Sci-Fi       363     5.74
+  16  Adventure    444     5.64
+  17  Thriller     1274    5.63
+  18  Action       987     5.62
+  19  Horror       621     5.25
+Not counted: 1279 movies have no genre.
+```
 <!-- END GENERATED -->
 
 Read with care: a mean over a small genre moves a lot with a few films, and niche forms (Short films,
@@ -229,13 +260,47 @@ from start to exit, with its peak memory. Method: spec NFR-5; script: `scripts/m
 with uncommitted changes or behind GitHub, and records the commit it measured).
 
 <!-- BEGIN GENERATED: measurements -->
+Measured on commit `10984d9`, 2026-12-05 19:09 EST: macOS 27.2.1 , Apple M1 Max (10 cores); go1.27.2; Python 3.12.7, Polars 2.2.0, DuckDB 2.0.1.
+
+**Query time** (one open read-only connection; 3 warm-ups, then 30 runs; time to read every row):
+
+| Query | Rows | Python median ms | Go median ms | Go ÷ Python |
+|---|---:|---:|---:|---:|
+| top_genres | 19 | 1.67 | 1.61 | 0.96 |
+| search_matrix | 4 | 1.19 | 1.38 | 1.15 |
+| cast_336265 | 86 | 5.21 | 5.03 | 0.96 |
+
+**Whole program** (`bin/movies`, 10 runs each: start-up, open, query, print, exit):
+
+| Command | Median ms | Max ms | Peak memory MB | Within 1 s (NFR-8) |
+|---|---:|---:|---:|---|
+| `movies info` | 51.3 | 118.8 | 41.2 | yes |
+| `movies top-genres` | 41.0 | 48.1 | 47.9 | yes |
+| `movies search matrix` | 39.0 | 44.8 | 38.7 | yes |
+| `movies cast 336265` | 45.3 | 50.6 | 54.2 | yes |
+| `movies collection list` | 38.0 | 43.4 | 42.7 | yes |
+| `movies collection compare` | 37.5 | 38.8 | 42.5 | yes |
+
+**Python loader** (CSV → Polars → DuckDB, 3 runs): median 0.87 s.
+
+**Go benchmarks** of `moviedb` on the real database (Go heap only):
+
+| Function | µs/op | B/op | allocs/op |
+|---|---:|---:|---:|
+| TopGenres | 2470.9 | 6,989 | 201 |
+| Search | 1404.1 | 3,789 | 106 |
+| Cast | 5828.6 | 41,779 | 946 |
+
+**Headline.** Go ÷ Python query time ranges from 0.96 to 1.15 across the three queries (prediction P2, within ×2: held). Every `movies` command finishes in 51 ms or less at the median (prediction P3, under 200 ms: held); the slowest single run took 119 ms (NFR-8 limit 1000 ms).
 <!-- END GENERATED -->
 
 **Reading the numbers.** Both languages hand the SQL to the same DuckDB engine (C++), so the query itself
 costs the same; what differs is the client: converting result rows into Python objects or Go values, and
 call overhead. With small results that difference is small, which is what prediction P2 tested (see the
 headline line). The whole-program times are dominated by starting the process and opening the database
-file, not by the queries. For this application Go's advantages are a single fast-starting binary and
+file, not by the queries. The `moviedb` benchmarks are slower than the single-query timings because
+`TopGenres` and `Cast` each run more than one query (the genreless count; the movie, its genres and its
+roles). For this application Go's advantages are a single fast-starting binary and
 type-checked code; Python's are interactive analysis and Polars. Using both — Python to prepare data, Go to
 serve it — is the arrangement this assignment set out to evaluate, and it works because both use one pinned
 DuckDB release.
